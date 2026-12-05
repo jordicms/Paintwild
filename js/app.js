@@ -7,7 +7,10 @@ const bgX = bgC.getContext('2d'), paintX = paintC.getContext('2d', { willReadFre
   lineX = lineC.getContext('2d'), fxX = fxC.getContext('2d');
 const maskC = mk(S), maskX = maskC.getContext('2d');
 let lineA = new Uint8Array(S * S);           // opacidad de las líneas de la plantilla (barrera del relleno)
-const mark = new Uint16Array(S * S);
+const mark = new Uint16Array(S * S), labels = new Uint16Array(S * S);   // labels: a qué zona de la plantilla pertenece cada píxel
+const veilC = mk(S), veilX = veilC.getContext('2d');
+let zones = [], hl = { key: '' };
+window.__m = mark;
 let stroke = null, tmpDirty = false, maskOn = false;
 
 /* ───── Avisos ───── */
@@ -62,7 +65,7 @@ function symList(mode) {
 }
 
 /* ───── Relleno por inundación ───── */
-function flood(sx, sy, test, id) {
+function flood(sx, sy, test, id, mark = window.__m) {
   if (mark[sy * S + sx] || !test(sy * S + sx)) return null;
   const st = [sx, sy]; let x0 = sx, x1 = sx, y0 = sy, y1 = sy, n = 0;
   while (st.length) {
@@ -82,7 +85,7 @@ function flood(sx, sy, test, id) {
   }
   return { x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1, n, id };
 }
-function maskFrom(bb) {
+function maskFrom(bb, mark = window.__m) {
   const raw = mk(bb.w, bb.h), rx = raw.getContext('2d'), im = rx.createImageData(bb.w, bb.h), d = im.data;
   for (let y = 0; y < bb.h; y++) { let i = (bb.y0 + y) * S + bb.x0, o = y * bb.w * 4 + 3; for (let x = 0; x < bb.w; x++, i++, o += 4) if (mark[i] === bb.id) d[o] = 255; }
   rx.putImageData(im, 0, 0);
@@ -111,6 +114,7 @@ function beginStroke(x, y, pr, seed) {
       mark.fill(0); maskX.clearRect(0, 0, S, S);
       syms.forEach((T, k) => { const q = T({ x: xi, y: yi }); const bb = flood(clamp(q.x | 0, 0, S - 1), clamp(q.y | 0, 0, S - 1), lineTest, k + 1); if (bb) { const m = maskFrom(bb); maskX.drawImage(m.c, m.x, m.y); } });
       P = tmpX; maskOn = true;
+      if (!W.replaying) { veilX.globalCompositeOperation = 'source-over'; veilX.clearRect(0, 0, S, S); veilX.fillStyle = PAPER[W.paper].dark ? 'rgba(255,255,255,.22)' : 'rgba(20,15,45,.42)'; veilX.fillRect(0, 0, S, S); veilX.globalCompositeOperation = 'destination-out'; veilX.drawImage(maskC, 0, 0); W.veil = true; }
     }
   }
   W.P = P; resetCtx(P);
@@ -143,7 +147,7 @@ function endStroke() {
   const st = stroke; if (!st) return;
   if (dist(st.mid, st.last) > .5) emit(st.mid, st.last);
   if (!st.moved) emit(st.last, { x: st.last.x + .5, y: st.last.y + .5 });
-  applyMask(); stroke = null;
+  applyMask(); stroke = null; W.veil = false;
   return st;
 }
 function applyMask() { if (maskOn && tmpDirty) { tmpX.globalCompositeOperation = 'destination-in'; tmpX.drawImage(maskC, 0, 0); tmpX.globalCompositeOperation = 'source-over'; } }
@@ -213,7 +217,7 @@ function autoColor(seed) {
 /* ───── Deshacer, rehacer y registro para la repetición ───── */
 function copyPaint() { const c = mk(S); c.getContext('2d').drawImage(paintC, 0, 0); return c; }
 function restorePaint(c) { paintX.setTransform(1, 0, 0, 1, 0, 0); resetCtx(paintX); paintX.clearRect(0, 0, S, S); if (c) paintX.drawImage(c, 0, 0); }
-function killAgents() { W.agents.length = 0; tmpX.clearRect(0, 0, S, S); tmpDirty = false; W.overDraw = null; paintC.style.opacity = 1; }
+function killAgents() { W.agents.length = 0; tmpX.clearRect(0, 0, S, S); tmpDirty = false; W.overDraw = null; W.veil = false; paintC.style.opacity = 1; }
 function pushUndo() { flushTmp(); W.undo.push({ c: copyPaint(), eyes: W.eyes.slice() }); if (W.undo.length > 12) W.undo.shift(); W.redo.length = 0; W.redoLog.length = 0; W.dirty = true; syncButtons(); }
 function act(entry) { W.log.push(entry); }
 function undo() {
@@ -289,6 +293,28 @@ async function runFx(id, seed, replaying) {
   try { await FX[id][2](seed); } finally { resetCtx(paintX); if (!W.replaying) W.busy = false; }
 }
 
+/* ───── Zonas de la plantilla: se iluminan antes de pintar ───── */
+function buildZones() {
+  zones = [null]; labels.fill(0); hl = { key: '' }; if (!W.tpl) return; let id = 0;
+  for (let y = 3; y < S; y += 6) for (let x = 3; x < S; x += 6) { const i = y * S + x; if (!labels[i] && lineTest(i) && id < 65000) { const bb = flood(x, y, lineTest, ++id, labels); zones[id] = { bb }; } }
+}
+function hoverZone(c, now) {
+  const b = W.brush; if (!W.tpl || !W.ptr.on || stroke || W.busy || !(b.fillTool || (W.inside && !b.raw && !b.live))) return;
+  const x = W.ptr.x | 0, y = W.ptr.y | 0; if (x < 0 || y < 0 || x >= S || y >= S) return;
+  const id = labels[y * S + x]; if (!id) return;
+  const z = zones[id]; if (!z.m) z.m = maskFrom(z.bb, labels);
+  const rb = W.color.mode === 'rainbow', key = id + '|' + (rb ? 'rb' : W.color.h + ',' + W.color.s + ',' + W.color.l);
+  if (hl.key !== key) {
+    const m = z.m, t = mk(m.w, m.h), tx = t.getContext('2d');
+    if (rb) { const g = tx.createLinearGradient(0, 0, m.w, m.h); for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, `hsl(${i * 55},95%,60%)`); tx.fillStyle = g; } else tx.fillStyle = col({ h0: 0, d: 0 });
+    tx.fillRect(0, 0, m.w, m.h);
+    tx.strokeStyle = 'rgba(255,255,255,.6)'; tx.lineWidth = 7; tx.beginPath(); for (let k = -m.h; k < m.w; k += 26) { tx.moveTo(k, 0); tx.lineTo(k + m.h, m.h); } tx.stroke();
+    tx.globalCompositeOperation = 'destination-in'; tx.drawImage(m.c, 0, 0);
+    hl = { key, c: t, x: m.x, y: m.y };
+  }
+  c.globalAlpha = .4 + .12 * Math.sin(now / 200); c.drawImage(hl.c, hl.x, hl.y); c.globalAlpha = 1;
+}
+
 /* ───── Capa viva: ojos saltones, guías, cursor y confeti ───── */
 function drawEyes(c, now) {
   for (const e of W.eyes) {
@@ -304,6 +330,8 @@ function drawEyes(c, now) {
 function confetti(n = 140) { for (let i = 0; i < n; i++) W.over.push({ x: C + (Math.random() - .5) * 300, y: S * .55, vx: (Math.random() - .5) * 34, vy: -14 - Math.random() * 30, r: Math.random() * TAU, h: Math.random() * 360, l: 90 + Math.random() * 60 }); }
 function renderFx(now) {
   const c = fxX; c.clearRect(0, 0, S, S);
+  if (W.veil) c.drawImage(veilC, 0, 0);
+  hoverZone(c, now);
   if (W.overDraw) W.overDraw(c);
   drawEyes(c, now);
   if (W.sym !== 'none' && (W.ptr.on || stroke)) {
@@ -415,7 +443,7 @@ function setPaper(id) { W.paper = id; bgX.setTransform(1, 0, 0, 1, 0, 0); PAPER[
 async function openStudio(o) {
   $('#home').hidden = true; $('#studio').hidden = false; closePop();
   Object.assign(W, { tpl: o.tpl ? TEMPLATES[o.tpl] : null, seed: o.seed || newSeed(), id: o.id || null, base: null, log: [], undo: [], redo: [], redoLog: [], eyes: o.eyes || [], dirty: false, busy: false, sym: 'none', chaos: false });
-  killAgents(); stopDare(); $('#bChaos').classList.remove('on');
+  killAgents(); stopDare(); clearInterval(chaosT);
   lineA = new Uint8Array(S * S);
   if (W.tpl) {
     const t = mk(S), tx = t.getContext('2d', { willReadFrequently: true }); renderTemplate(tx, S, W.tpl, W.seed);
@@ -425,7 +453,7 @@ async function openStudio(o) {
   paintX.clearRect(0, 0, S, S);
   if (o.paint) { try { const bmp = await createImageBitmap(o.paint); paintX.drawImage(bmp, 0, 0); W.base = copyPaint(); } catch (e) { } }
   else if (PAPER[W.paper].scratch) { paintX.fillStyle = '#14111f'; paintX.fillRect(0, 0, S, S); W.base = copyPaint(); }
-  W.inside = !!W.tpl; $('#bInside').disabled = $('#bAuto').disabled = !W.tpl;
+  W.inside = !!W.tpl; $('#bInside').hidden = $('#bAuto').hidden = !W.tpl; buildZones();
   if (PAPER[W.paper].scratch && !o.paint) { W.brush = BRUSH.goma; W.size = 22; toast('Rasca con la goma y descubre los colores', 3200); }
   else if (!W.brush || W.brush.id === 'goma') W.brush = BRUSH.tinta;
   selectUI(); syncButtons(); fitStage();
@@ -435,7 +463,7 @@ async function goHome() {
   if (W.dirty) await saveWork(true);
   stopDare(); W.chaos = false; $('#studio').hidden = true; $('#home').hidden = false; buildGallery();
 }
-function fitStage() { const w = $('#stageWrap'), s = Math.max(120, Math.min(w.clientWidth, w.clientHeight) - 20), st = $('#stage').style; st.width = st.height = s + 'px'; }
+function fitStage() { const w = $('#stageWrap'), s = Math.max(120, Math.min(w.clientWidth - 16, w.clientHeight - 46)), st = $('#stage').style; st.width = st.height = s + 'px'; }
 addEventListener('resize', fitStage);
 
 /* ───── Puntero ───── */
@@ -481,50 +509,72 @@ addEventListener('keydown', e => {
 
 /* ───── Interfaz del estudio ───── */
 const SWATCHES = ['#111111', '#ffffff', '#8d99ae', '#8b5a2b', '#ff3d81', '#ff5a36', '#ff9f1c', '#ffd23f', '#a6f04b', '#2fbf71', '#0fa3b1', '#2de2e6', '#3a86ff', '#5e60ce', '#9d4edd', '#f15bb5', '#ff99c8', '#ffe5b4', '#d4a373', '#0b132b'];
+const RAINBOW = { mode: 'rainbow', h: 0, s: 95, l: 58 };
+const GROUPS = [['Básicos', ['tinta', 'cubo', 'goma', 'dedo']], ['Clásicos', ['cali', 'acuarela', 'tiza', 'spray']], ['Luz y brillo', ['neon', 'arco', 'tubo', 'purpu', 'galaxia', 'rayo']], ['Vivos', ['vid', 'flores', 'fuego', 'gota', 'cohetes']], ['Texturas', ['tela', 'pelo', 'pixel', 'confeti', 'burb']], ['Sellos', ['estrellas', 'cora', 'emoji', 'ojos']]];
+const SHORT = { cubo: 'Cubo', arco: 'Arcoíris', flores: 'Flores', gota: 'Goteo', cohetes: 'Fuegos', ojos: 'Ojos', pelo: 'Pelo', emoji: 'Pegatinas' };
 function setColor(hex) { W.color = Object.assign({ mode: 'solid', hex }, hex2hsl(hex)); selectUI(); }
-function setSize(v) { W.size = clamp(v, 4, 130); $('#size').value = W.size; }
+function setSize(v) { W.size = clamp(v, 4, 130); selectUI(); }
 function buildStudioUI() {
   const bx = $('#brushes');
-  BR.forEach(b => { const el = document.createElement('button'); el.className = 'br'; el.dataset.id = b.id; el.textContent = b.i; el.title = el.ariaLabel = b.n; el.onclick = () => { W.brush = b; selectUI(); toast(b.n, 900); Snd.init(); }; bx.appendChild(el); });
+  GROUPS.forEach(([name, ids]) => {
+    const h = document.createElement('h4'); h.textContent = name; const g = document.createElement('div'); g.className = 'bg';
+    ids.forEach(id => { const b = BRUSH[id], el = document.createElement('button'), i = document.createElement('i'); el.className = 'br'; el.dataset.id = id; el.title = b.n; i.textContent = b.i; el.append(i, SHORT[id] || b.n); el.onclick = () => { W.brush = b; selectUI(); Snd.init(); }; g.appendChild(el); });
+    bx.append(h, g);
+  });
+  $('#cRainbow').onclick = () => { W.color = { ...RAINBOW }; selectUI(); };
+  $('#cPick').onclick = () => { const p = $('#colorPick'); p.showPicker ? p.showPicker() : p.click(); };
+  $('#cRand').onclick = () => setColor('#' + [0, 0, 0].map(() => (60 + Math.random() * 195 | 0).toString(16).padStart(2, '0')).join(''));
   const sx = $('#swatches');
-  const add = (cls, label, txt, fn, bg) => { const el = document.createElement('button'); el.className = 'sw ' + cls; el.title = el.ariaLabel = label; el.textContent = txt; if (bg) { el.style.background = bg; el.dataset.hex = bg; } el.onclick = fn; sx.appendChild(el); };
-  add('rb', 'Arcoíris', '', () => { W.color = { mode: 'rainbow', h: 0, s: 95, l: 58 }; selectUI(); });
-  add('pick', 'Elegir otro color', '🎨', () => $('#colorPick').click());
-  add('rand', 'Color al azar', '🎲', () => setColor('#' + [0, 0, 0].map(() => (60 + Math.random() * 195 | 0).toString(16).padStart(2, '0')).join('')));
-  add('cur', 'Color actual', '', () => { });
-  SWATCHES.forEach(h => add('', h, '', () => setColor(h), h));
+  SWATCHES.forEach(h => { const el = document.createElement('button'); el.className = 'sw'; el.title = el.ariaLabel = 'Color ' + h; el.style.background = h; el.dataset.hex = h; el.onclick = () => setColor(h); sx.appendChild(el); });
   $('#colorPick').oninput = e => setColor(e.target.value);
-  $('#size').oninput = e => { W.size = +e.target.value; };
+  $('#size').oninput = e => { W.size = +e.target.value; selectUI(); };
   const fx = $('#fills');
-  FILLS.forEach(([id, n]) => { const el = document.createElement('button'); el.className = 'fl'; el.dataset.id = id; el.title = el.ariaLabel = 'Relleno: ' + n; el.onclick = () => { W.fill = id; W.brush = BRUSH.cubo; selectUI(); }; fx.appendChild(el); });
+  FILLS.forEach(([id, n]) => { const el = document.createElement('button'), sp = document.createElement('span'); el.className = 'fl'; el.dataset.id = id; el.title = 'Relleno: ' + n; el.append(sp, n); el.onclick = () => { W.fill = id; W.brush = BRUSH.cubo; selectUI(); }; fx.appendChild(el); });
   $('#bBack').onclick = goHome; $('#bUndo').onclick = undo; $('#bRedo').onclick = redo;
-  $('#bClear').onclick = () => { if (W.busy) return; pushUndo(); act({ t: 'clear' }); resetPaint(); Snd.whoosh(); };
-  $('#bSym').onclick = e => pop(e, 'Simetría', SYMS.map(([id, n, i]) => ({ i, n, on: W.sym === id, fn: () => { W.sym = id; toast(id === 'none' ? 'Sin simetría' : n); } })));
+  $('#bClear').onclick = () => { if (W.busy) return; pushUndo(); act({ t: 'clear' }); resetPaint(); Snd.whoosh(); toast('Borrado. Pulsa Deshacer si era sin querer'); };
+  $('#bSym').onclick = e => pop(e, 'Simetría', SYMS.map(([id, n, i]) => ({ i, n, on: W.sym === id, fn: () => { W.sym = id; } })));
   $('#bPaper').onclick = e => pop(e, 'Papel', PAPERS.filter(p => !p.scratch).map(p => ({ i: p.dark ? '🌑' : '📄', n: p.n, on: W.paper === p.id, fn: () => setPaper(p.id) })));
-  $('#bFx').onclick = e => pop(e, 'Locuras', Object.entries(FX).map(([id, [n, i]]) => ({ i, n, fn: () => runFx(id, newSeed()) })));
+  $('#bFx').onclick = e => pop(e, 'Locuras: transforman todo el dibujo', Object.entries(FX).map(([id, [n, i]]) => ({ i, n, fn: () => runFx(id, newSeed()) })));
   $('#bReplay').onclick = e => pop(e, 'Repetición', [{ i: '▶️', n: 'Ver cómo lo pintaste', fn: () => replay(false) }].concat(window.MediaRecorder ? [{ i: '🎥', n: 'Grabar vídeo', fn: () => replay(true) }] : []));
-  $('#bInside').onclick = () => { W.inside = !W.inside; selectUI(); toast(W.inside ? 'El pincel no se sale de la zona' : 'Pincel libre'); };
+  $('#bInside').onclick = () => { W.inside = !W.inside; selectUI(); };
   $('#bAuto').onclick = () => { if (W.busy) return; const seed = newSeed(); pushUndo(); act({ t: 'auto', seed }); autoColor(seed); };
   $('#bSound').onclick = () => { W.sound = !W.sound; Snd.init(); selectUI(); };
   $('#bChaos').onclick = toggleChaos; $('#bDare').onclick = startDare;
   $('#bSave').onclick = () => saveWork(false); $('#bDown').onclick = exportPng;
-  document.addEventListener('pointerdown', e => { if (!$('#pop').hidden && !e.target.closest('#pop') && !e.target.closest('.tb')) closePop(); });
+  document.addEventListener('pointerdown', e => { if (!$('#pop').hidden && !e.target.closest('#pop') && !e.target.closest('.btn.menu')) closePop(); });
+}
+function hintHTML() {
+  const b = W.brush;
+  if (b.fillTool) return W.tpl ? '<b>Cubo:</b> toca una zona del dibujo y se rellena entera.' : '<b>Cubo:</b> toca dentro de una forma cerrada para rellenarla.';
+  if (b.id === 'goma') return '<b>Goma:</b> borra tu pintura' + (W.tpl ? ', nunca las líneas del dibujo.' : '.');
+  if (b.id === 'dedo') return '<b>Dedo:</b> arrastra para emborronar la pintura.';
+  if (b.live) return '<b>Ojos:</b> toca para pegar ojos que siguen al puntero.';
+  const sym = W.sym !== 'none' ? ' Simetría activada.' : '';
+  if (W.tpl) return (W.inside ? '<b>Sin salirse activado:</b> solo pintas dentro de la zona iluminada.' : '<b>Pincel libre:</b> pintas por encima de todo el dibujo.') + sym;
+  return '<b>' + b.n + ':</b> arrastra sobre el lienzo para pintar.' + sym;
 }
 function selectUI() {
   $$('.br').forEach(el => el.classList.toggle('on', el.dataset.id === W.brush.id));
-  const rb = W.color.mode === 'rainbow';
-  $$('.sw').forEach(el => el.classList.toggle('on', el.classList.contains('rb') ? rb : !rb && el.dataset.hex === W.color.hex));
-  const cur = $('.sw.cur'); cur.style.background = rb ? 'conic-gradient(#ff3d81,#ffd23f,#a6f04b,#2de2e6,#3a86ff,#9d4edd,#ff3d81)' : W.color.hex;
+  const rb = W.color.mode === 'rainbow', inSw = !rb && SWATCHES.includes(W.color.hex);
+  $$('.sw').forEach(el => el.classList.toggle('on', !rb && el.dataset.hex === W.color.hex));
+  $('#cRainbow').classList.toggle('on', rb); $('#cPick').classList.toggle('on', !rb && !inSw);
+  const chip = $('#pickChip'); chip.style.background = !rb && !inSw ? W.color.hex : ''; chip.textContent = !rb && !inSw ? '' : '🎨';
   const c1 = rb ? '#ff3d81' : W.color.hex, c2 = rb ? '#2de2e6' : `hsl(${W.color.h + 12},${W.color.s}%,${clamp(W.color.l + (W.color.l > 70 ? -16 : 18), 0, 100)}%)`;
   const bgs = { liso: c1, degradado: `linear-gradient(${c2},${c1})`, lunares: `radial-gradient(${c2} 30%,transparent 34%) 0 0/12px 12px ${c1}`, rayas: `repeating-linear-gradient(45deg,${c1} 0 6px,${c2} 6px 11px)`, cuadros: `repeating-conic-gradient(${c1} 0 25%,${c2} 0 50%) 0 0/16px 16px`, brillos: `radial-gradient(#fff 12%,transparent 16%) 0 0/9px 9px ${c1}` };
-  $$('.fl').forEach(el => { el.style.background = bgs[el.dataset.id]; el.classList.toggle('on', el.dataset.id === W.fill); });
+  $$('.fl').forEach(el => { el.firstChild.style.background = bgs[el.dataset.id]; el.classList.toggle('on', el.dataset.id === W.fill && W.brush.fillTool); });
   $('#size').value = W.size;
-  $('#bInside').classList.toggle('on', W.inside && !!W.tpl); $('#bSound').classList.toggle('on', W.sound); $('#bSym').classList.toggle('on', W.sym !== 'none');
+  const dot = $('#dot i'), ds = clamp(W.size * .32, 3, 42); dot.style.width = dot.style.height = ds + 'px'; dot.style.background = rb ? 'conic-gradient(#ff3d81,#ffd23f,#a6f04b,#2de2e6,#3a86ff,#9d4edd,#ff3d81)' : W.color.hex;
+  $('#bInside').classList.toggle('on', W.inside && !!W.tpl); $('#bSound').classList.toggle('on', W.sound); $('#bChaos').classList.toggle('on', !!W.chaos);
+  $('#bSym').classList.toggle('on', W.sym !== 'none'); $('#symName').textContent = SYMS.find(x => x[0] === W.sym)[1].toLowerCase();
+  $('#workName').textContent = W.tpl ? W.tpl.n : W.paper ? PAPER[W.paper].n : '';
+  $('#hint').innerHTML = hintHTML();
 }
 function pop(ev, title, items) {
   const p = $('#pop'); if (!p.hidden && p.dataset.t === title) return closePop();
   p.innerHTML = ''; p.dataset.t = title; const h = document.createElement('h3'); h.textContent = title; p.appendChild(h);
-  items.forEach(it => { const b = document.createElement('button'); if (it.on) b.className = 'on'; const i = document.createElement('i'); i.textContent = it.i; b.append(i, it.n); b.onclick = () => { closePop(); it.fn(); selectUI(); }; p.appendChild(b); });
+  items.forEach(it => { const b = document.createElement('button'); b.className = 'btn' + (it.on ? ' on' : ''); const i = document.createElement('i'); i.textContent = it.i; b.append(i, it.n); b.onclick = () => { closePop(); it.fn(); selectUI(); }; p.appendChild(b); });
+  const r = ev.currentTarget.getBoundingClientRect(), sr = $('#studio').getBoundingClientRect(), w = Math.min(500, sr.width - 16);
+  p.style.width = w + 'px'; p.style.top = (r.bottom - sr.top + 8) + 'px'; p.style.left = clamp(r.left - sr.left, 8, sr.width - w - 8) + 'px';
   p.hidden = false;
 }
 function closePop() { $('#pop').hidden = true; }
@@ -532,16 +582,16 @@ function closePop() { $('#pop').hidden = true; }
 /* ───── Modo caos y retos ───── */
 let chaosT, dareT;
 function toggleChaos() {
-  W.chaos = !W.chaos; $('#bChaos').classList.toggle('on', W.chaos); clearInterval(chaosT);
+  W.chaos = !W.chaos; selectUI(); clearInterval(chaosT);
   if (!W.chaos) return toast('Caos apagado');
   const wild = BR.filter(b => !b.raw && !b.fillTool && !b.live);
   const tick = () => {
     if (!W.chaos || $('#studio').hidden) return clearInterval(chaosT);
     if (stroke || W.busy) return;
     W.brush = wild[Math.random() * wild.length | 0];
-    if (Math.random() < .3) W.color = { mode: 'rainbow', h: 0, s: 95, l: 58 }; else setColor(SWATCHES[4 + Math.random() * 12 | 0]);
+    if (Math.random() < .3) W.color = { ...RAINBOW }; else setColor(SWATCHES[4 + Math.random() * 12 | 0]);
     if (Math.random() < .35) W.sym = SYMS[Math.random() * SYMS.length | 0][0];
-    setSize(14 + Math.random() * 60 | 0); selectUI(); toast('¡Ahora ' + W.brush.n.toLowerCase() + '!', 1300); Snd.pop();
+    setSize(14 + Math.random() * 60 | 0); toast('¡Ahora ' + W.brush.n.toLowerCase() + '!', 1300); Snd.pop();
   };
   tick(); chaosT = setInterval(tick, 5000);
 }
@@ -583,7 +633,7 @@ function buildHome() {
     const ids = Object.keys(TEMPLATES), id = ids[Math.random() * ids.length | 0], dark = Math.random() < .3;
     openStudio({ tpl: id, paper: dark ? ['negro', 'noche', 'pizarra'][Math.random() * 3 | 0] : 'blanco' });
     const wild = BR.filter(b => !b.raw && !b.fillTool && !b.live); W.brush = wild[Math.random() * wild.length | 0];
-    W.color = { mode: 'rainbow', h: 0, s: 95, l: 58 }; if (Math.random() < .4) W.sym = ['v', 'k6', 'k8', '4'][Math.random() * 4 | 0];
+    W.color = { ...RAINBOW }; if (Math.random() < .4) W.sym = ['v', 'k6', 'k8', '4'][Math.random() * 4 | 0];
     selectUI(); toast('Te ha tocado: ' + TEMPLATES[id].n + ' con ' + W.brush.n.toLowerCase(), 3200);
   };
   buildGallery(); homeFx();
