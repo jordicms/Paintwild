@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#140f2d">
+<title>Paintwild</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<main id="home">
+  <canvas id="homeFx" aria-hidden="true"></canvas>
+  <header class="hero">
+    <h1 id="logo" aria-label="Paintwild"></h1>
+    <p class="tag">Pinta con fuego, enredaderas y galaxias. Luego derrite el dibujo.</p>
+    <div class="heroBtns">
+      <button id="btnSurprise" class="big hot">🎲 Sorpréndeme</button>
+      <button id="btnBlank" class="big">Lienzo en blanco</button>
+    </div>
+  </header>
+  <section id="secGallery" hidden>
+    <h2>Tus obras</h2>
+    <div class="grid" id="gridGallery"></div>
+  </section>
+  <section>
+    <h2>Lienzos en blanco</h2>
+    <div class="grid" id="gridPapers"></div>
+  </section>
+  <section>
+    <h2>Dibujos para colorear</h2>
+    <div class="grid" id="gridDrawings"></div>
+  </section>
+  <section>
+    <h2>Infinitos <small>pulsa el dado y sale otro distinto</small></h2>
+    <div class="grid" id="gridGens"></div>
+  </section>
+  <footer>Paintwild guarda tus obras en este dispositivo.</footer>
+</main>
+
+<div id="studio" hidden>
+  <div id="top">
+    <button class="tb" id="bBack" title="Volver y guardar"><i>←</i><span>Inicio</span></button>
+    <button class="tb" id="bUndo" title="Deshacer (Ctrl+Z)"><i>↩️</i><span>Deshacer</span></button>
+    <button class="tb" id="bRedo" title="Rehacer (Ctrl+Y)"><i>↪️</i><span>Rehacer</span></button>
+    <button class="tb" id="bClear" title="Borrar todo"><i>🗑️</i><span>Borrar</span></button>
+    <span class="sep"></span>
+    <button class="tb" id="bSym"><i>🪞</i><span>Simetría</span></button>
+    <button class="tb" id="bPaper"><i>📄</i><span>Papel</span></button>
+    <button class="tb tog" id="bInside" title="El pincel no se sale de la zona donde empiezas"><i>🎯</i><span>Sin salirse</span></button>
+    <button class="tb" id="bAuto" title="Colorea todo el dibujo solo"><i>🪄</i><span>Colorear solo</span></button>
+    <button class="tb" id="bFx"><i>🌀</i><span>Locuras</span></button>
+    <span class="sep"></span>
+    <button class="tb" id="bDare"><i>⏱️</i><span>Reto</span></button>
+    <button class="tb tog" id="bChaos" title="Cambia de pincel y color cada pocos segundos"><i>🌪️</i><span>Caos</span></button>
+    <button class="tb" id="bReplay"><i>🎬</i><span>Repetición</span></button>
+    <button class="tb tog on" id="bSound" title="Pintar hace música"><i>🎵</i><span>Música</span></button>
+    <span class="grow"></span>
+    <button class="tb" id="bSave"><i>💾</i><span>Guardar</span></button>
+    <button class="tb hot" id="bDown"><i>⬇️</i><span>Descargar</span></button>
+  </div>
+  <aside id="brushes" aria-label="Pinceles"></aside>
+  <div id="stageWrap">
+    <div id="stage">
+      <canvas id="cBg"></canvas><canvas id="cPaint"></canvas><canvas id="cTmp"></canvas><canvas id="cLine"></canvas><canvas id="cFx"></canvas>
+    </div>
+    <div id="dare" hidden><b id="dareText"></b><div class="bar"><i id="dareBar"></i></div></div>
+  </div>
+  <aside id="side">
+    <div id="swatches" aria-label="Colores"></div>
+    <label class="row" for="size"><span>Grosor</span><input id="size" type="range" min="4" max="130" value="26"></label>
+    <div class="row"><span>Relleno</span><div id="fills"></div></div>
+  </aside>
+  <div id="pop" hidden></div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<input id="colorPick" type="color" value="#ff3d81" hidden>
+
+<script src="js/core.js"></script>
+<script src="js/templates.js"></script>
+<script src="js/brushes.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
