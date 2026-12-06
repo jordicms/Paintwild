@@ -28,7 +28,7 @@ const W = {
   size: 26,
   color: { mode: 'solid', h: 338, s: 100, l: 62, hex: '#ff3d81' },
   brush: null, sym: 'none', fill: 'liso', inside: true,
-  agents: [], eyes: [], over: [],
+  agents: [], eyes: [], live: [], over: [],
   log: [], undo: [], redo: [], redoLog: [],
   busy: false, R: Math.random, P: null,
   ptr: { x: C, y: C, on: false, mouse: false },

@@ -1,10 +1,11 @@
 'use strict';
 /* Paintwild · el estudio: motor de trazo, simetrías, relleno, locuras, repetición, galería e interfaz */
 
-const bgC = $('#cBg'), paintC = $('#cPaint'), tmpC = $('#cTmp'), lineC = $('#cLine'), fxC = $('#cFx');
-[bgC, paintC, tmpC, lineC, fxC].forEach(c => { c.width = c.height = S; });
+const bgC = $('#cBg'), paintC = $('#cPaint'), tmpC = $('#cTmp'), animC = $('#cAnim'), lineC = $('#cLine'), fxC = $('#cFx');
+[bgC, paintC, tmpC, animC, lineC, fxC].forEach(c => { c.width = c.height = S; });
 const bgX = bgC.getContext('2d'), paintX = paintC.getContext('2d', { willReadFrequently: true }), tmpX = tmpC.getContext('2d'),
-  lineX = lineC.getContext('2d'), fxX = fxC.getContext('2d');
+  lineX = lineC.getContext('2d'), fxX = fxC.getContext('2d'), animX = animC.getContext('2d');
+let animDirty = false;
 const maskC = mk(S), maskX = maskC.getContext('2d');
 let lineA = new Uint8Array(S * S);           // opacidad de las líneas de la plantilla (barrera del relleno)
 const mark = new Uint16Array(S * S), labels = new Uint16Array(S * S);   // labels: a qué zona de la plantilla pertenece cada píxel
@@ -49,8 +50,8 @@ const Snd = window.Snd = {
 
 /* ───── Simetrías ───── */
 const SYMS = [
-  ['none', 'Ninguna', '➖'], ['v', 'Espejo', '↔️'], ['h', 'Espejo vertical', '↕️'], ['4', 'Cuatro esquinas', '✚'],
-  ['r5', 'Molinillo ×5', '🌀'], ['k6', 'Caleidoscopio ×6', '❄️'], ['k8', 'Caleidoscopio ×8', '🔆'], ['k12', 'Caleidoscopio ×12', '💠'],
+  ['none', 'Ninguna', 'sym_none'], ['v', 'Espejo', 'sym_v'], ['h', 'Espejo vertical', 'sym_h'], ['4', 'Cuatro esquinas', 'sym_4'],
+  ['r5', 'Molinillo ×5', 'sym_r5'], ['k6', 'Caleidoscopio ×6', 'sym_k6'], ['k8', 'Caleidoscopio ×8', 'sym_k8'], ['k12', 'Caleidoscopio ×12', 'sym_k12'],
 ];
 function symList(mode) {
   const rot = (a, flip) => { const cs = Math.cos(a), sn = Math.sin(a); return p => { const x = (flip ? C - p.x : p.x - C), y = p.y - C; return { x: C + x * cs - y * sn, y: C + x * sn + y * cs }; }; };
@@ -218,19 +219,19 @@ function autoColor(seed) {
 function copyPaint() { const c = mk(S); c.getContext('2d').drawImage(paintC, 0, 0); return c; }
 function restorePaint(c) { paintX.setTransform(1, 0, 0, 1, 0, 0); resetCtx(paintX); paintX.clearRect(0, 0, S, S); if (c) paintX.drawImage(c, 0, 0); }
 function killAgents() { W.agents.length = 0; tmpX.clearRect(0, 0, S, S); tmpDirty = false; W.overDraw = null; W.veil = false; paintC.style.opacity = 1; }
-function pushUndo() { flushTmp(); W.undo.push({ c: copyPaint(), eyes: W.eyes.slice() }); if (W.undo.length > 12) W.undo.shift(); W.redo.length = 0; W.redoLog.length = 0; W.dirty = true; syncButtons(); }
+function pushUndo() { flushTmp(); W.undo.push({ c: copyPaint(), eyes: W.eyes.slice(), live: W.live.slice() }); if (W.undo.length > 12) W.undo.shift(); W.redo.length = 0; W.redoLog.length = 0; W.dirty = true; syncButtons(); }
 function act(entry) { W.log.push(entry); }
 function undo() {
   if (W.busy || !W.undo.length) return; killAgents();
-  W.redo.push({ c: copyPaint(), eyes: W.eyes.slice() }); const u = W.undo.pop(); restorePaint(u.c); W.eyes = u.eyes;
+  W.redo.push({ c: copyPaint(), eyes: W.eyes.slice(), live: W.live.slice() }); const u = W.undo.pop(); restorePaint(u.c); W.eyes = u.eyes; W.live = u.live;
   if (W.log.length) W.redoLog.push(W.log.pop()); syncButtons();
 }
 function redo() {
   if (W.busy || !W.redo.length) return; killAgents();
-  W.undo.push({ c: copyPaint(), eyes: W.eyes.slice() }); const u = W.redo.pop(); restorePaint(u.c); W.eyes = u.eyes;
+  W.undo.push({ c: copyPaint(), eyes: W.eyes.slice(), live: W.live.slice() }); const u = W.redo.pop(); restorePaint(u.c); W.eyes = u.eyes; W.live = u.live;
   if (W.redoLog.length) W.log.push(W.redoLog.pop()); syncButtons();
 }
-function resetPaint() { killAgents(); restorePaint(W.base); W.eyes = []; }
+function resetPaint() { killAgents(); restorePaint(W.base); W.eyes = []; W.live = []; }
 function syncButtons() { $('#bUndo').disabled = !W.undo.length; $('#bRedo').disabled = !W.redo.length; }
 
 /* ───── Locuras: efectos sobre todo el dibujo ───── */
@@ -349,7 +350,7 @@ function renderFx(now) {
   }
 }
 function compose(c, size, now) {
-  c.drawImage(bgC, 0, 0, size, size); c.drawImage(paintC, 0, 0, size, size); if (tmpDirty) c.drawImage(tmpC, 0, 0, size, size); c.drawImage(lineC, 0, 0, size, size);
+  c.drawImage(bgC, 0, 0, size, size); c.drawImage(paintC, 0, 0, size, size); if (tmpDirty) c.drawImage(tmpC, 0, 0, size, size); if (W.live.length) { animX.clearRect(0, 0, S, S); drawLive(animX, now); c.drawImage(animC, 0, 0, size, size); } c.drawImage(lineC, 0, 0, size, size);
   c.save(); c.scale(size / S, size / S); drawEyes(c, now); c.restore();
 }
 function loop(now) {
@@ -362,6 +363,7 @@ function loop(now) {
     if (W.P === tmpX) { tmpDirty = true; applyMask(); }
   }
   if (!stroke && !W.agents.length && tmpDirty) flushTmp();
+  if (W.live.length || animDirty) { animX.clearRect(0, 0, S, S); animDirty = W.live.length > 0; if (animDirty) drawLive(animX, now); }
   renderFx(now);
   if (W.rec) compose(W.rec.x, W.rec.c.width, now);
 }
@@ -373,7 +375,7 @@ async function replay(record) {
   if (W.busy) return;
   if (!W.log.length) { toast('Pinta algo primero y luego lo repetimos'); return; }
   flushTmp(); killAgents();
-  const final = copyPaint(), finalEyes = W.eyes.slice(), keep = { brush: W.brush, color: W.color, size: W.size, sym: W.sym };
+  const final = copyPaint(), finalEyes = W.eyes.slice(), finalLive = W.live.slice(), keep = { brush: W.brush, color: W.color, size: W.size, sym: W.sym };
   W.busy = W.replaying = true; W.stop = false; resetPaint(); toast(record ? 'Grabando la repetición…' : 'Repetición. Toca el lienzo para saltarla', 2600);
   let mr = null, chunks = [];
   if (record) {
@@ -398,7 +400,7 @@ async function replay(record) {
     else if (e.t === 'clear') resetPaint();
   }
   for (let i = 0; i < 50 && W.agents.length && !W.stop; i++) await frame();
-  Object.assign(W, keep); killAgents(); restorePaint(final); W.eyes = finalEyes;
+  Object.assign(W, keep); killAgents(); restorePaint(final); W.eyes = finalEyes; W.live = finalLive;
   if (mr) {
     await frames(40);
     await new Promise(res => { mr.onstop = res; mr.stop(); }); W.rec = null;
@@ -424,7 +426,7 @@ async function saveWork(quiet) {
   const blob = await new Promise(r => paintC.toBlob(r, 'image/png'));
   W.id = W.id || Date.now();
   try {
-    await idb('readwrite', s => s.put({ id: W.id, t: Date.now(), tpl: W.tpl ? W.tpl.id : null, seed: W.seed, paper: W.paper, name: W.tpl ? W.tpl.n : PAPER[W.paper].n, thumb: th.toDataURL('image/jpeg', .85), paint: blob, eyes: W.eyes }));
+    await idb('readwrite', s => s.put({ id: W.id, t: Date.now(), tpl: W.tpl ? W.tpl.id : null, seed: W.seed, paper: W.paper, name: W.tpl ? W.tpl.n : PAPER[W.paper].n, thumb: th.toDataURL('image/jpeg', .85), paint: blob, eyes: W.eyes, live: W.live }));
     W.dirty = false; if (!quiet) { toast('Guardado en tus obras'); confetti(60); Snd.fanfare(); }
   } catch (e) { if (!quiet) toast('No se pudo guardar aquí. Usa Descargar para no perderlo'); }
 }
@@ -442,7 +444,8 @@ function paintLine() {
 function setPaper(id) { W.paper = id; bgX.setTransform(1, 0, 0, 1, 0, 0); PAPER[id].draw(bgX); paintLine(); }
 async function openStudio(o) {
   $('#home').hidden = true; $('#studio').hidden = false; closePop();
-  Object.assign(W, { tpl: o.tpl ? TEMPLATES[o.tpl] : null, seed: o.seed || newSeed(), id: o.id || null, base: null, log: [], undo: [], redo: [], redoLog: [], eyes: o.eyes || [], dirty: false, busy: false, sym: 'none', chaos: false });
+  try { if (!history.state || !history.state.studio) history.pushState({ studio: 1 }, ''); } catch (e) { }
+  Object.assign(W, { tpl: o.tpl ? TEMPLATES[o.tpl] : null, seed: o.seed || newSeed(), id: o.id || null, base: null, log: [], undo: [], redo: [], redoLog: [], eyes: o.eyes || [], live: o.live || [], dirty: false, busy: false, sym: 'none', chaos: false });
   killAgents(); stopDare(); clearInterval(chaosT);
   lineA = new Uint8Array(S * S);
   if (W.tpl) {
@@ -459,8 +462,9 @@ async function openStudio(o) {
   selectUI(); syncButtons(); fitStage();
 }
 async function goHome() {
-  if (W.busy) { W.stop = true; return; }
-  if (W.dirty) await saveWork(true);
+  if ($('#studio').hidden) return;
+  if (stroke) { endStroke(); }
+  if (W.busy) W.stop = true; else if (W.dirty) await saveWork(true);
   stopDare(); W.chaos = false; $('#studio').hidden = true; $('#home').hidden = false; buildGallery();
 }
 function fitStage() { const w = $('#stageWrap'), s = Math.max(120, Math.min(w.clientWidth - 16, w.clientHeight - 46)), st = $('#stage').style; st.width = st.height = s + 'px'; }
@@ -510,15 +514,15 @@ addEventListener('keydown', e => {
 /* ───── Interfaz del estudio ───── */
 const SWATCHES = ['#111111', '#ffffff', '#8d99ae', '#8b5a2b', '#ff3d81', '#ff5a36', '#ff9f1c', '#ffd23f', '#a6f04b', '#2fbf71', '#0fa3b1', '#2de2e6', '#3a86ff', '#5e60ce', '#9d4edd', '#f15bb5', '#ff99c8', '#ffe5b4', '#d4a373', '#0b132b'];
 const RAINBOW = { mode: 'rainbow', h: 0, s: 95, l: 58 };
-const GROUPS = [['Básicos', ['tinta', 'cubo', 'goma', 'dedo']], ['Clásicos', ['cali', 'acuarela', 'tiza', 'spray']], ['Luz y brillo', ['neon', 'arco', 'tubo', 'purpu', 'galaxia', 'rayo']], ['Vivos', ['vid', 'flores', 'fuego', 'gota', 'cohetes']], ['Texturas', ['tela', 'pelo', 'pixel', 'confeti', 'burb']], ['Sellos', ['estrellas', 'cora', 'emoji', 'ojos']]];
-const SHORT = { cubo: 'Cubo', arco: 'Arcoíris', flores: 'Flores', gota: 'Goteo', cohetes: 'Fuegos', ojos: 'Ojos', pelo: 'Pelo', emoji: 'Pegatinas' };
+const GROUPS = [['Básicos', ['tinta', 'cubo', 'goma', 'dedo']], ['Clásicos', ['cali', 'acuarela', 'tiza', 'spray']], ['Telas', ['punto', 'escoces', 'vaquero', 'estampado', 'seda', 'encaje', 'bordado', 'costura']], ['Animadas', ['rio', 'luces', 'desfile', 'serpiente', 'latido', 'llama']], ['Luz y brillo', ['neon', 'arco', 'tubo', 'purpu', 'galaxia', 'rayo']], ['Crecen solos', ['vid', 'flores', 'fuego', 'gota', 'cohetes']], ['Texturas', ['tela', 'pelo', 'pixel', 'confeti', 'burb']], ['Sellos', ['estrellas', 'cora', 'emoji', 'ojos']]];
+const SHORT = { cubo: 'Cubo', arco: 'Arcoíris', flores: 'Flores', gota: 'Goteo', cohetes: 'Fuegos', ojos: 'Ojos', pelo: 'Pelo', emoji: 'Pegatinas', punto: 'Lana', escoces: 'Escocesa', vaquero: 'Vaquera', estampado: 'Estampado', seda: 'Seda', bordado: 'Bordado', rio: 'Río', luces: 'Luces', latido: 'Latido' };
 function setColor(hex) { W.color = Object.assign({ mode: 'solid', hex }, hex2hsl(hex)); selectUI(); }
 function setSize(v) { W.size = clamp(v, 4, 130); selectUI(); }
 function buildStudioUI() {
   const bx = $('#brushes');
   GROUPS.forEach(([name, ids]) => {
     const h = document.createElement('h4'); h.textContent = name; const g = document.createElement('div'); g.className = 'bg';
-    ids.forEach(id => { const b = BRUSH[id], el = document.createElement('button'), i = document.createElement('i'); el.className = 'br'; el.dataset.id = id; el.title = b.n; i.textContent = b.i; el.append(i, SHORT[id] || b.n); el.onclick = () => { W.brush = b; selectUI(); Snd.init(); }; g.appendChild(el); });
+    ids.forEach(id => { const b = BRUSH[id], el = document.createElement('button'), i = document.createElement('i'); el.className = 'br'; el.dataset.id = id; el.title = b.n; i.innerHTML = ic(id); el.append(i, SHORT[id] || b.n); el.onclick = () => { W.brush = b; selectUI(); Snd.init(); if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }; g.appendChild(el); });
     bx.append(h, g);
   });
   $('#cRainbow').onclick = () => { W.color = { ...RAINBOW }; selectUI(); };
@@ -530,12 +534,12 @@ function buildStudioUI() {
   $('#size').oninput = e => { W.size = +e.target.value; selectUI(); };
   const fx = $('#fills');
   FILLS.forEach(([id, n]) => { const el = document.createElement('button'), sp = document.createElement('span'); el.className = 'fl'; el.dataset.id = id; el.title = 'Relleno: ' + n; el.append(sp, n); el.onclick = () => { W.fill = id; W.brush = BRUSH.cubo; selectUI(); }; fx.appendChild(el); });
-  $('#bBack').onclick = goHome; $('#bUndo').onclick = undo; $('#bRedo').onclick = redo;
+  $('#bBack').onclick = () => { if (history.state && history.state.studio) history.back(); else goHome(); }; $('#bUndo').onclick = undo; $('#bRedo').onclick = redo;
   $('#bClear').onclick = () => { if (W.busy) return; pushUndo(); act({ t: 'clear' }); resetPaint(); Snd.whoosh(); toast('Borrado. Pulsa Deshacer si era sin querer'); };
   $('#bSym').onclick = e => pop(e, 'Simetría', SYMS.map(([id, n, i]) => ({ i, n, on: W.sym === id, fn: () => { W.sym = id; } })));
-  $('#bPaper').onclick = e => pop(e, 'Papel', PAPERS.filter(p => !p.scratch).map(p => ({ i: p.dark ? '🌑' : '📄', n: p.n, on: W.paper === p.id, fn: () => setPaper(p.id) })));
-  $('#bFx').onclick = e => pop(e, 'Locuras: transforman todo el dibujo', Object.entries(FX).map(([id, [n, i]]) => ({ i, n, fn: () => runFx(id, newSeed()) })));
-  $('#bReplay').onclick = e => pop(e, 'Repetición', [{ i: '▶️', n: 'Ver cómo lo pintaste', fn: () => replay(false) }].concat(window.MediaRecorder ? [{ i: '🎥', n: 'Grabar vídeo', fn: () => replay(true) }] : []));
+  $('#bPaper').onclick = e => pop(e, 'Papel', PAPERS.filter(p => !p.scratch).map(p => ({ i: p.dark ? 'paperDark' : 'paper', n: p.n, on: W.paper === p.id, fn: () => setPaper(p.id) })));
+  $('#bFx').onclick = e => pop(e, 'Locuras: transforman todo el dibujo', Object.entries(FX).map(([id, [n]]) => ({ i: 'fx_' + id, n, fn: () => runFx(id, newSeed()) })));
+  $('#bReplay').onclick = e => pop(e, 'Repetición', [{ i: 'play', n: 'Ver cómo lo pintaste', fn: () => replay(false) }].concat(window.MediaRecorder ? [{ i: 'rec', n: 'Grabar vídeo', fn: () => replay(true) }] : []));
   $('#bInside').onclick = () => { W.inside = !W.inside; selectUI(); };
   $('#bAuto').onclick = () => { if (W.busy) return; const seed = newSeed(); pushUndo(); act({ t: 'auto', seed }); autoColor(seed); };
   $('#bSound').onclick = () => { W.sound = !W.sound; Snd.init(); selectUI(); };
@@ -548,6 +552,7 @@ function hintHTML() {
   if (b.fillTool) return W.tpl ? '<b>Cubo:</b> toca una zona del dibujo y se rellena entera.' : '<b>Cubo:</b> toca dentro de una forma cerrada para rellenarla.';
   if (b.id === 'goma') return '<b>Goma:</b> borra tu pintura' + (W.tpl ? ', nunca las líneas del dibujo.' : '.');
   if (b.id === 'dedo') return '<b>Dedo:</b> arrastra para emborronar la pintura.';
+  if (b.anim) return '<b>Pintura animada:</b> se queda moviéndose. La goma no la borra; usa Deshacer.';
   if (b.live) return '<b>Ojos:</b> toca para pegar ojos que siguen al puntero.';
   const sym = W.sym !== 'none' ? ' Simetría activada.' : '';
   if (W.tpl) return (W.inside ? '<b>Sin salirse activado:</b> solo pintas dentro de la zona iluminada.' : '<b>Pincel libre:</b> pintas por encima de todo el dibujo.') + sym;
@@ -558,7 +563,8 @@ function selectUI() {
   const rb = W.color.mode === 'rainbow', inSw = !rb && SWATCHES.includes(W.color.hex);
   $$('.sw').forEach(el => el.classList.toggle('on', !rb && el.dataset.hex === W.color.hex));
   $('#cRainbow').classList.toggle('on', rb); $('#cPick').classList.toggle('on', !rb && !inSw);
-  const chip = $('#pickChip'); chip.style.background = !rb && !inSw ? W.color.hex : ''; chip.textContent = !rb && !inSw ? '' : '🎨';
+  const chip = $('#pickChip'); chip.style.background = !rb && !inSw ? W.color.hex : ''; chip.firstChild.style.visibility = !rb && !inSw ? 'hidden' : '';
+  $('#side').classList.toggle('cubo', !!W.brush.fillTool);
   const c1 = rb ? '#ff3d81' : W.color.hex, c2 = rb ? '#2de2e6' : `hsl(${W.color.h + 12},${W.color.s}%,${clamp(W.color.l + (W.color.l > 70 ? -16 : 18), 0, 100)}%)`;
   const bgs = { liso: c1, degradado: `linear-gradient(${c2},${c1})`, lunares: `radial-gradient(${c2} 30%,transparent 34%) 0 0/12px 12px ${c1}`, rayas: `repeating-linear-gradient(45deg,${c1} 0 6px,${c2} 6px 11px)`, cuadros: `repeating-conic-gradient(${c1} 0 25%,${c2} 0 50%) 0 0/16px 16px`, brillos: `radial-gradient(#fff 12%,transparent 16%) 0 0/9px 9px ${c1}` };
   $$('.fl').forEach(el => { el.firstChild.style.background = bgs[el.dataset.id]; el.classList.toggle('on', el.dataset.id === W.fill && W.brush.fillTool); });
@@ -572,7 +578,7 @@ function selectUI() {
 function pop(ev, title, items) {
   const p = $('#pop'); if (!p.hidden && p.dataset.t === title) return closePop();
   p.innerHTML = ''; p.dataset.t = title; const h = document.createElement('h3'); h.textContent = title; p.appendChild(h);
-  items.forEach(it => { const b = document.createElement('button'); b.className = 'btn' + (it.on ? ' on' : ''); const i = document.createElement('i'); i.textContent = it.i; b.append(i, it.n); b.onclick = () => { closePop(); it.fn(); selectUI(); }; p.appendChild(b); });
+  items.forEach(it => { const b = document.createElement('button'); b.className = 'btn' + (it.on ? ' on' : ''); const i = document.createElement('i'); i.innerHTML = ic(it.i); b.append(i, it.n); b.onclick = () => { closePop(); it.fn(); selectUI(); }; p.appendChild(b); });
   const r = ev.currentTarget.getBoundingClientRect(), sr = $('#studio').getBoundingClientRect(), w = Math.min(500, sr.width - 16);
   p.style.width = w + 'px'; p.style.top = (r.bottom - sr.top + 8) + 'px'; p.style.left = clamp(r.left - sr.left, 8, sr.width - w - 8) + 'px';
   p.hidden = false;
@@ -617,7 +623,7 @@ function card(grid, label, draw, onOpen) {
   el.onclick = onOpen; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(); } };
   grid.appendChild(el); return el;
 }
-function miniBtn(el, txt, label, fn, cls = '') { const m = document.createElement('button'); m.className = 'mini ' + cls; m.textContent = txt; m.title = m.ariaLabel = label; m.onclick = e => { e.stopPropagation(); fn(); }; m.onkeydown = e => e.stopPropagation(); el.appendChild(m); }
+function miniBtn(el, txt, label, fn, cls = '') { const m = document.createElement('button'); m.className = 'mini ' + cls; m.innerHTML = txt; m.title = m.ariaLabel = label; m.onclick = e => { e.stopPropagation(); fn(); }; m.onkeydown = e => e.stopPropagation(); el.appendChild(m); }
 function buildHome() {
   const logo = $('#logo'), cols = ['#ff3d81', '#ff9f1c', '#ffd23f', '#a6f04b', '#2de2e6', '#3a86ff', '#9d4edd', '#f15bb5', '#ff5a36'];
   [...'Paintwild'].forEach((ch, i) => { const s = document.createElement('span'); s.textContent = ch; s.style.color = cols[i]; s.style.animationDelay = (-i * .27) + 's'; s.setAttribute('aria-hidden', 'true'); logo.appendChild(s); });
@@ -626,7 +632,7 @@ function buildHome() {
   GENERATORS.forEach(([id, n]) => {
     let seed = newSeed();
     const el = card($('#gridGens'), n, c => renderTemplate(c, 220, TEMPLATES[id], seed), () => openStudio({ tpl: id, seed }));
-    miniBtn(el, '🎲', 'Otro ' + n.toLowerCase(), () => { seed = newSeed(); renderTemplate(el.querySelector('canvas').getContext('2d'), 220, TEMPLATES[id], seed); });
+    miniBtn(el, ic('dice'), 'Otro ' + n.toLowerCase(), () => { seed = newSeed(); renderTemplate(el.querySelector('canvas').getContext('2d'), 220, TEMPLATES[id], seed); });
   });
   $('#btnBlank').onclick = () => openStudio({ paper: 'blanco' });
   $('#btnSurprise').onclick = () => {
@@ -642,7 +648,7 @@ async function buildGallery() {
   let works = []; try { works = await idb('readonly', s => s.getAll()); } catch (e) { }
   const g = $('#gridGallery'); g.innerHTML = ''; $('#secGallery').hidden = !works.length;
   works.sort((a, b) => b.t - a.t).forEach(w => {
-    const el = card(g, w.name || 'Obra', c => { const im = new Image(); im.onload = () => c.drawImage(im, 0, 0, 220, 220); im.src = w.thumb; }, () => openStudio({ tpl: w.tpl, seed: w.seed, paper: w.paper, paint: w.paint, id: w.id, eyes: w.eyes }));
+    const el = card(g, w.name || 'Obra', c => { const im = new Image(); im.onload = () => c.drawImage(im, 0, 0, 220, 220); im.src = w.thumb; }, () => openStudio({ tpl: w.tpl, seed: w.seed, paper: w.paper, paint: w.paint, id: w.id, eyes: w.eyes, live: w.live }));
     miniBtn(el, '✕', 'Borrar esta obra', async () => { if (!confirm('¿Borrar esta obra para siempre?')) return; await idb('readwrite', s => s.delete(w.id)); buildGallery(); }, 'del');
   });
 }
@@ -667,5 +673,26 @@ function homeFx() {
     if (still) t -= .0045;
   })(0);
 }
+
+/* ───── Que el navegador no se meta: ni zoom, ni atrás/adelante, ni menús ───── */
+addEventListener('popstate', goHome);                       // el gesto «atrás» vuelve al inicio (y guarda) en vez de salir
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault());
+addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('dragstart', e => e.preventDefault());
+
+/* ───── App instalable ───── */
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
+(function () {
+  const btn = $('#btnInstall'), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let ask = null; if (standalone) return;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; btn.hidden = false; });
+  addEventListener('appinstalled', () => { btn.hidden = true; toast('Paintwild instalada'); });
+  if (ios) btn.hidden = false;
+  btn.onclick = async () => { if (ask) { ask.prompt(); await ask.userChoice; ask = null; btn.hidden = true; } else toast('En Safari: pulsa Compartir y después «Añadir a pantalla de inicio»', 6000); };
+})();
+$$('[data-ic]').forEach(el => { el.innerHTML = ic(el.dataset.ic); });
 
 buildStudioUI(); buildHome(); W.brush = BRUSH.tinta; W.paper = 'blanco'; selectUI(); requestAnimationFrame(loop);

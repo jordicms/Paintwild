@@ -189,3 +189,132 @@ B('confeti', 'Confeti', '🎉', {
 B('ojos', 'Ojos saltones', '👀', {
   live: true, seg(P, a, b, w, s, L) { if (every(s, L, w * 2.6 + 30)) W.eyes.push({ x: b.x, y: b.y, r: Math.max(12, w * .8), b: Math.random() * 4000 }); }
 });
+
+/* ───── Telas: tejidos alineados con el lienzo, como si destaparas una tela debajo ───── */
+const patCache = new Map();
+function fabric(P, id, s, size, draw) {
+  const c = W.color, hq = Math.round(hueOf(s) / 15) * 15, key = id + '|' + (c.mode === 'rainbow' ? 'r' + hq : c.h + ',' + c.s + ',' + c.l);
+  let p = patCache.get(key);
+  if (!p) { if (patCache.size > 80) patCache.clear(); const t = mk(size), x = t.getContext('2d'); draw(x, { h0: hq, d: 0 }, size); p = P.createPattern(t, 'repeat'); patCache.set(key, p); }
+  return p;
+}
+const clothSeg = (id, size, draw, extra) => function (P, a, b, w, s, L) { P.strokeStyle = fabric(P, id, s, size, draw); P.lineWidth = w; ln(P, a, b); if (extra) extra(P, a, b, w, s, L); };
+B('punto', 'Punto de lana', '', {
+  seg: clothSeg('punto', 24, (x, cs) => {
+    x.fillStyle = col(cs, -16); x.fillRect(0, 0, 24, 24); x.lineWidth = 1;
+    for (const cy of [-6, 6, 18, 30]) for (const [cx, r] of [[6, .5], [18, -.5]]) { x.beginPath(); x.ellipse(cx, cy, 4.8, 8.5, r, 0, TAU); x.fillStyle = col(cs, 2); x.fill(); x.strokeStyle = col(cs, -26); x.stroke(); x.beginPath(); x.ellipse(cx - r * 2, cy - 2, 1.2, 4, r, 0, TAU); x.fillStyle = col(cs, 16, .7); x.fill(); }
+  })
+});
+B('escoces', 'Tela escocesa', '', {
+  seg: clothSeg('escoces', 80, (x, cs) => {
+    x.fillStyle = col(cs); x.fillRect(0, 0, 80, 80);
+    const bands = [[0, 18, col(cs, -24, .55)], [30, 5, 'rgba(255,255,255,.55)'], [46, 12, col(cs, 8, .55, 160)], [66, 3, 'rgba(0,0,0,.5)']];
+    for (const [p, w, c] of bands) { x.fillStyle = c; x.fillRect(p, 0, w, 80); x.fillRect(0, p, 80, w); }
+    x.strokeStyle = 'rgba(255,255,255,.1)'; x.lineWidth = 1; x.beginPath(); for (let k = -80; k < 80; k += 4) { x.moveTo(k, 0); x.lineTo(k + 80, 80); } x.stroke();
+  })
+});
+B('vaquero', 'Tela vaquera', '', {
+  seg: clothSeg('vaquero', 32, (x, cs) => {
+    x.fillStyle = col(cs, -6); x.fillRect(0, 0, 32, 32);
+    x.strokeStyle = 'rgba(255,255,255,.2)'; x.lineWidth = 1.2; x.beginPath(); for (let k = -32; k < 32; k += 4) { x.moveTo(k, 32); x.lineTo(k + 32, 0); } x.stroke();
+    for (let i = 0; i < 90; i++) { x.fillStyle = Math.random() < .5 ? 'rgba(255,255,255,.14)' : 'rgba(0,0,30,.16)'; x.fillRect(Math.random() * 32, Math.random() * 32, 1.5, 1.5); }
+  }, (P, a, b, w, s, L) => {
+    if (w < 26 || (s.d / 15 | 0) % 2) return; const nx = -(b.y - a.y) / (L || 1), ny = (b.x - a.x) / (L || 1), o = w / 2 - 6;
+    P.strokeStyle = '#f4a53a'; P.lineWidth = 2.2; for (const k of [o, -o]) ln(P, { x: a.x + nx * k, y: a.y + ny * k }, { x: b.x + nx * k, y: b.y + ny * k });
+  })
+});
+B('estampado', 'Tela de flores', '', {
+  seg: clothSeg('estampado', 72, (x, cs) => {
+    x.fillStyle = col(cs, 26); x.fillRect(0, 0, 72, 72);
+    [[18, 18, 0], [54, 32, 1], [28, 56, 2]].forEach(([fx, fy, k]) => {
+      x.fillStyle = 'hsl(135,45%,42%)'; x.beginPath(); x.ellipse(fx + 9, fy + 8, 6, 2.6, .7, 0, TAU); x.fill();
+      for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + k; x.fillStyle = k === 1 ? '#fff' : col(cs, -10, 1, k * 25); x.beginPath(); x.arc(fx + Math.cos(a) * 6, fy + Math.sin(a) * 6, 4.6, 0, TAU); x.fill(); }
+      x.fillStyle = '#ffd23f'; x.beginPath(); x.arc(fx, fy, 3.4, 0, TAU); x.fill();
+    });
+    x.fillStyle = col(cs, -4, .7); for (const [dx, dy] of [[4, 44], [44, 8], [62, 62], [8, 68]]) { x.beginPath(); x.arc(dx, dy, 1.8, 0, TAU); x.fill(); }
+  })
+});
+B('seda', 'Cinta de seda', '', {
+  seg(P, a, b, w, s, L) {
+    if (L < .6) return; const tx = -(b.y - a.y) / L, ty = (b.x - a.x) / L; if (s.nx === undefined) { s.nx = tx; s.ny = ty; }
+    s.nx = lerp(s.nx, tx, .25); s.ny = lerp(s.ny, ty, .25); const nl = Math.hypot(s.nx, s.ny) || 1, nx = s.nx / nl, ny = s.ny / nl, h = w * .55;
+    const g = P.createLinearGradient(b.x - nx * h, b.y - ny * h, b.x + nx * h, b.y + ny * h);
+    g.addColorStop(0, col(s, -24)); g.addColorStop(.3, col(s, 26)); g.addColorStop(.55, col(s)); g.addColorStop(.8, col(s, 12)); g.addColorStop(1, col(s, -30));
+    P.fillStyle = P.strokeStyle = g; P.lineWidth = 1; P.beginPath(); P.moveTo(a.x - nx * h, a.y - ny * h); P.lineTo(b.x - nx * h, b.y - ny * h); P.lineTo(b.x + nx * h, b.y + ny * h); P.lineTo(a.x + nx * h, a.y + ny * h); P.closePath(); P.fill(); P.stroke();
+  }
+});
+B('encaje', 'Encaje', '', {
+  seg(P, a, b, w, s, L) {
+    if (!every(s, L, w * .55 + 4)) return; const r = w * .45;
+    P.fillStyle = col(s, 0, .14); circ(P, b.x, b.y, r); P.strokeStyle = col(s); P.lineWidth = Math.max(1.5, w * .07);
+    for (const k of [1, .55]) { P.beginPath(); P.arc(b.x, b.y, r * k, 0, TAU); P.stroke(); }
+    P.fillStyle = col(s); for (let i = 0; i < 6; i++) circ(P, b.x + Math.cos(i * TAU / 6) * r * .78, b.y + Math.sin(i * TAU / 6) * r * .78, Math.max(1, r * .09)); circ(P, b.x, b.y, r * .14);
+  }
+});
+B('bordado', 'Punto de cruz', '', {
+  seg(P, a, b, w, s) {
+    const g = Math.max(12, Math.round(w * .6)), cx = Math.floor(b.x / g) * g, cy = Math.floor(b.y / g) * g, key = cx + ',' + cy, set = s.cells || (s.cells = new Set());
+    if (set.has(key)) return; set.add(key); const p = g * .18;
+    for (const [w2, c, o] of [[g * .26, col(s, jit(8)), 0], [g * .07, col(s, 26, .8), -g * .04]]) { P.strokeStyle = c; P.lineWidth = w2; ln(P, { x: cx + p + o, y: cy + p }, { x: cx + g - p + o, y: cy + g - p }); ln(P, { x: cx + g - p + o, y: cy + p }, { x: cx + p + o, y: cy + g - p }); }
+  }
+});
+B('costura', 'Costura', '', {
+  seg(P, a, b, w, s) {
+    const per = w * .9 + 12; if (s.d % per > per * .6) return; const lw = Math.max(3, w * .2);
+    P.lineWidth = lw; P.strokeStyle = 'rgba(0,0,0,.28)'; ln(P, { x: a.x + lw * .3, y: a.y + lw * .4 }, { x: b.x + lw * .3, y: b.y + lw * .4 });
+    P.strokeStyle = col(s); ln(P, a, b); P.strokeStyle = col(s, 24, .7); P.lineWidth = lw * .3; ln(P, a, b);
+  }
+});
+
+/* ───── Pinturas animadas: se guardan como trazos y se redibujan en cada fotograma ───── */
+function animBrush(id, n, kind) {
+  B(id, n, '', {
+    live: true, anim: kind, sp: 6,
+    begin(s) { s.o = { k: kind, c: { ...W.color }, h0: s.h0, w: 20, p: [], seed: Math.random() * 100 }; W.live.push(s.o); },
+    seg(P, a, b, w, s) { const p = s.o.p; s.o.w = w; if (!p.length) p.push(a.x, a.y); p.push(b.x, b.y); },
+  });
+}
+animBrush('rio', 'Río de color', 'rio'); animBrush('luces', 'Luces que parpadean', 'luces'); animBrush('desfile', 'Desfile', 'desfile');
+animBrush('serpiente', 'Serpiente', 'serpiente'); animBrush('latido', 'Latido de neón', 'latido'); animBrush('llama', 'Llamas', 'llama');
+
+function drawLive(c, t) {
+  c.lineCap = c.lineJoin = 'round';
+  for (const o of W.live) {
+    const p = o.p, n = p.length / 2, w = o.w, rb = o.c.mode === 'rainbow'; if (n < 2) continue;
+    const lc = (d, dl = 0, a = 1, dh = 0) => `hsla(${((rb ? o.h0 + d * .35 : o.c.h) + dh) % 360},${rb ? 95 : o.c.s}%,${clamp((rb ? 58 : o.c.l) + dl, 0, 100)}%,${a})`;
+    const path = () => { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 1; i < n; i++) c.lineTo(p[i * 2], p[i * 2 + 1]); };
+    if (o.k === 'rio') {
+      c.lineWidth = w;
+      for (let i = 1; i < n; i++) { const d = i * 6, ph = d * .045 - t * .006; c.strokeStyle = rb ? `hsl(${(d * .9 - t * .12) % 360 + 360},95%,58%)` : lc(0, 16 * Math.sin(ph), 1, 22 * Math.sin(ph * .7)); c.beginPath(); c.moveTo(p[i * 2 - 2], p[i * 2 - 1]); c.lineTo(p[i * 2], p[i * 2 + 1]); c.stroke(); }
+      c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = Math.max(1.5, w * .1); c.setLineDash([w * .5, w * 2]); c.lineDashOffset = -t * .09; path(); c.stroke(); c.setLineDash([]);
+    } else if (o.k === 'luces') {
+      c.strokeStyle = 'rgba(30,25,60,.85)'; c.lineWidth = 2.5; path(); c.stroke();
+      const step = Math.max(3, Math.round((w * 1.3 + 16) / 6)), r = Math.max(4, w * .36);
+      for (let i = 0, k = 0; i < n; i += step, k++) {
+        const tw = .5 + .5 * Math.sin(t * .006 + k * 2.1 + o.seed), x = p[i * 2], y = p[i * 2 + 1] + r * .7, hue = rb ? k * 47 : o.c.h + (k % 3 - 1) * 28, sat = rb ? 95 : o.c.s;
+        c.fillStyle = `hsla(${hue},${sat}%,60%,${.28 * tw})`; c.beginPath(); c.arc(x, y, r * 2.4, 0, TAU); c.fill();
+        c.fillStyle = `hsl(${hue},${sat}%,${38 + 42 * tw}%)`; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+        c.fillStyle = `rgba(255,255,255,${.25 + .6 * tw})`; c.beginPath(); c.arc(x - r * .3, y - r * .3, r * .3, 0, TAU); c.fill();
+      }
+    } else if (o.k === 'desfile') {
+      c.lineWidth = w * .55; c.strokeStyle = lc(0, -22, .5); path(); c.stroke();
+      c.strokeStyle = lc(0, 6); c.setLineDash([w * .7, w * .9]); c.lineDashOffset = -t * .07; path(); c.stroke(); c.setLineDash([]);
+    } else if (o.k === 'serpiente') {
+      const q = []; for (let i = 0; i < n; i++) { const j = Math.min(n - 1, i + 1), k = Math.max(0, i - 1), dx = p[j * 2] - p[k * 2], dy = p[j * 2 + 1] - p[k * 2 + 1], l = Math.hypot(dx, dy) || 1, a = Math.sin(i * .22 - t * .008) * w * .55 * Math.min(1, i / 6); q.push(p[i * 2] - dy / l * a, p[i * 2 + 1] + dx / l * a); }
+      for (const [lw, st] of [[w * .75, lc(0, -18)], [w * .5, lc(0, 6)]]) { c.lineWidth = lw; c.strokeStyle = st; c.beginPath(); c.moveTo(q[0], q[1]); for (let i = 1; i < n; i++) c.lineTo(q[i * 2], q[i * 2 + 1]); c.stroke(); }
+      c.strokeStyle = lc(0, 26, .8); c.lineWidth = w * .12; c.setLineDash([w * .3, w * .5]); c.beginPath(); c.moveTo(q[0], q[1]); for (let i = 1; i < n; i++) c.lineTo(q[i * 2], q[i * 2 + 1]); c.stroke(); c.setLineDash([]);
+      const hx = q[n * 2 - 2], hy = q[n * 2 - 1], m = Math.max(0, n - 3), an = Math.atan2(hy - q[m * 2 + 1], hx - q[m * 2]);
+      c.fillStyle = lc(0, 6); c.beginPath(); c.arc(hx, hy, w * .5, 0, TAU); c.fill();
+      for (const sg of [-1, 1]) { const ex = hx + Math.cos(an + sg * .9) * w * .3, ey = hy + Math.sin(an + sg * .9) * w * .3; c.fillStyle = '#fff'; c.beginPath(); c.arc(ex, ey, w * .16, 0, TAU); c.fill(); c.fillStyle = '#111'; c.beginPath(); c.arc(ex + Math.cos(an) * w * .05, ey + Math.sin(an) * w * .05, w * .08, 0, TAU); c.fill(); }
+    } else if (o.k === 'latido') {
+      const pu = Math.pow(.5 + .5 * Math.sin(t * .0055 + o.seed), 3);
+      for (const [lw, st] of [[w * (1.3 + pu * 1.3), lc(0, 0, .13 + pu * .1)], [w * (.8 + pu * .5), lc(0, 0, .3)], [w * .36, lc(0, 12)], [w * .12, `rgba(255,255,255,${.6 + .4 * pu})`]]) { c.lineWidth = lw; c.strokeStyle = st; path(); c.stroke(); }
+    } else if (o.k === 'llama') {
+      const base = rb ? null : (o.c.s > 20 ? o.c.h : 14);
+      for (let i = 0; i < n; i += 2) {
+        const x = p[i * 2], y = p[i * 2 + 1], nz = Math.sin(t * .012 + i * 1.7) + Math.sin(t * .019 + i * .63), h = w * (1.1 + .45 * nz), sw = Math.sin(t * .008 + i) * w * .25, hue = base === null ? o.h0 + i * 4 : base;
+        for (const [k, st] of [[1, `hsla(${hue},100%,52%,.42)`], [.55, `hsla(${hue + 34},100%,66%,.6)`]]) { c.fillStyle = st; c.beginPath(); c.moveTo(x - w * .34 * k, y); c.quadraticCurveTo(x - w * .3 * k, y - h * .5 * k, x + sw * k, y - h * k); c.quadraticCurveTo(x + w * .3 * k, y - h * .5 * k, x + w * .34 * k, y); c.quadraticCurveTo(x, y + w * .25 * k, x - w * .34 * k, y); c.fill(); }
+      }
+    }
+  }
+}

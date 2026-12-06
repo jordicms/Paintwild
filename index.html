@@ -2,8 +2,16 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#140f2d">
+<meta name="description" content="Juego de dibujar con pinceles vivos, telas, pinturas animadas y plantillas para colorear.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Paintwild">
 <title>Paintwild</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,8 +26,9 @@
     <h1 id="logo" aria-label="Paintwild"></h1>
     <p class="tag">Pinta con fuego, enredaderas y galaxias. Luego derrite el dibujo.</p>
     <div class="heroBtns">
-      <button id="btnSurprise" class="big hot">🎲 Sorpréndeme</button>
-      <button id="btnBlank" class="big">Lienzo en blanco</button>
+      <button id="btnSurprise" class="big hot"><i data-ic="dice"></i>Sorpréndeme</button>
+      <button id="btnBlank" class="big"><i data-ic="paper"></i>Lienzo en blanco</button>
+      <button id="btnInstall" class="big" hidden><i data-ic="install"></i>Instalar como app</button>
     </div>
   </header>
   <section id="secGallery" hidden>
@@ -43,37 +52,37 @@
 
 <div id="studio" hidden>
   <div id="top">
-    <button class="btn" id="bBack" title="Volver al inicio (se guarda solo)"><i>←</i><span>Inicio</span></button>
+    <button class="btn" id="bBack" title="Volver al inicio (se guarda solo)"><i data-ic="home"></i><span>Inicio</span></button>
     <div class="grp">
-      <button class="btn" id="bUndo" title="Deshacer (Ctrl+Z)"><i>↩️</i><span>Deshacer</span></button>
-      <button class="btn" id="bRedo" title="Rehacer (Ctrl+Y)"><i>↪️</i><span>Rehacer</span></button>
-      <button class="btn" id="bClear" title="Borrar toda la pintura"><i>🗑️</i><span>Borrar todo</span></button>
+      <button class="btn" id="bUndo" title="Deshacer (Ctrl+Z)"><i data-ic="undo"></i><span>Deshacer</span></button>
+      <button class="btn" id="bRedo" title="Rehacer (Ctrl+Y)"><i data-ic="redo"></i><span>Rehacer</span></button>
+      <button class="btn" id="bClear" title="Borrar toda la pintura"><i data-ic="trash"></i><span>Borrar todo</span></button>
     </div>
     <b id="workName"></b>
-    <button class="btn tog" id="bSound" title="Pintar hace música"><i>🎵</i><span>Música</span><u></u></button>
-    <button class="btn" id="bSave"><i>💾</i><span>Guardar</span></button>
-    <button class="btn hot" id="bDown"><i>⬇️</i><span>Descargar</span></button>
+    <button class="btn tog" id="bSound" title="Pintar hace música"><i data-ic="sound"></i><span>Música</span><u></u></button>
+    <button class="btn" id="bSave"><i data-ic="save"></i><span>Guardar</span></button>
+    <button class="btn hot" id="bDown"><i data-ic="down"></i><span>Descargar</span></button>
   </div>
   <div id="opts">
     <div class="og"><em>Ayudas</em>
-      <button class="btn tog" id="bInside" title="El pincel solo pinta dentro de la zona donde empiezas"><i>🎯</i><span>Sin salirse</span><u></u></button>
-      <button class="btn menu" id="bSym"><i>🪞</i><span>Simetría: <b id="symName">ninguna</b></span></button>
-      <button class="btn menu" id="bPaper"><i>📄</i><span>Papel</span></button>
+      <button class="btn tog" id="bInside" title="El pincel solo pinta dentro de la zona donde empiezas"><i data-ic="inside"></i><span>Sin salirse</span><u></u></button>
+      <button class="btn menu" id="bSym"><i data-ic="sym"></i><span>Simetría: <b id="symName">ninguna</b></span></button>
+      <button class="btn menu" id="bPaper"><i data-ic="paper"></i><span>Papel</span></button>
     </div>
     <div class="og"><em>Magia</em>
-      <button class="btn" id="bAuto" title="Colorea todo el dibujo con colores al azar"><i>🪄</i><span>Colorear solo</span></button>
-      <button class="btn menu" id="bFx"><i>🌀</i><span>Locuras</span></button>
+      <button class="btn" id="bAuto" title="Colorea todo el dibujo con colores al azar"><i data-ic="wand"></i><span>Colorear solo</span></button>
+      <button class="btn menu" id="bFx"><i data-ic="fx"></i><span>Locuras</span></button>
     </div>
     <div class="og"><em>Juego</em>
-      <button class="btn" id="bDare" title="Te propone qué dibujar, con cuenta atrás"><i>⏱️</i><span>Reto</span></button>
-      <button class="btn tog" id="bChaos" title="Cambia de pincel y color cada pocos segundos"><i>🌪️</i><span>Caos</span><u></u></button>
-      <button class="btn menu" id="bReplay"><i>🎬</i><span>Repetición</span></button>
+      <button class="btn" id="bDare" title="Te propone qué dibujar, con cuenta atrás"><i data-ic="watch"></i><span>Reto</span></button>
+      <button class="btn tog" id="bChaos" title="Cambia de pincel y color cada pocos segundos"><i data-ic="chaos"></i><span>Caos</span><u></u></button>
+      <button class="btn menu" id="bReplay"><i data-ic="replay"></i><span>Repetición</span></button>
     </div>
   </div>
   <aside id="brushes" aria-label="Pinceles"></aside>
   <div id="stageWrap">
     <div id="stage">
-      <canvas id="cBg"></canvas><canvas id="cPaint"></canvas><canvas id="cTmp"></canvas><canvas id="cLine"></canvas><canvas id="cFx"></canvas>
+      <canvas id="cBg"></canvas><canvas id="cPaint"></canvas><canvas id="cTmp"></canvas><canvas id="cAnim"></canvas><canvas id="cLine"></canvas><canvas id="cFx"></canvas>
     </div>
     <p id="hint"></p>
     <div id="dare" hidden><b id="dareText"></b><div class="bar"><i id="dareBar"></i></div></div>
@@ -82,8 +91,8 @@
     <h4>Color</h4>
     <div class="cbtns">
       <button class="btn" id="cRainbow"><i class="chip rb"></i><span>Arcoíris</span></button>
-      <button class="btn" id="cPick"><i class="chip" id="pickChip">🎨</i><span>Otro color</span></button>
-      <button class="btn" id="cRand"><i>🎲</i><span>Al azar</span></button>
+      <button class="btn" id="cPick"><i class="chip" id="pickChip" data-ic="pick"></i><span>Otro color</span></button>
+      <button class="btn" id="cRand"><i data-ic="dice"></i><span>Al azar</span></button>
     </div>
     <div id="swatches" aria-label="Colores"></div>
     <h4><label for="size">Grosor</label></h4>
@@ -97,6 +106,7 @@
 <input id="colorPick" type="color" value="#ff3d81" tabindex="-1" aria-label="Elegir color">
 
 <script src="js/core.js"></script>
+<script src="js/icons.js"></script>
 <script src="js/templates.js"></script>
 <script src="js/brushes.js"></script>
 <script src="js/app.js"></script>

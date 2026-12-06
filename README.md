@@ -6,7 +6,7 @@ Juego de dibujar para el navegador. Sin instalación ni dependencias: abre `inde
 
 - **44 plantillas**: 33 dibujos para colorear y 11 generadores infinitos (mandala, vidriera, laberinto, ciudad, monstruo sorpresa…) que dan un dibujo distinto cada vez que pulsas el dado.
 - **10 lienzos en blanco**: blanco, crema, cuaderno, cartón, negro, cielo nocturno, atardecer, pizarra, plano azul y «rasca y descubre».
-- **28 pinceles**: tinta, caligrafía, acuarela, tiza, spray, neón, cinta arcoíris, tubo 3D, telaraña, pelo, enredadera que crece sola, lluvia de flores, fuego, rayo, pintura que gotea, fuegos artificiales, burbujas, estrellas, corazones, pegatinas, purpurina, galaxia, píxeles, confeti, ojos saltones que siguen al puntero, dedo, goma y cubo mágico.
+- **42 pinceles**, entre ellos 8 de tela (lana, escocesa, vaquera, estampado, seda, encaje, punto de cruz, costura) y 6 pinturas animadas que siguen moviéndose en el lienzo (río de color, luces, desfile, serpiente, latido de neón, llamas). Además: tinta, caligrafía, acuarela, tiza, spray, neón, cinta arcoíris, tubo 3D, telaraña, pelo, enredadera que crece sola, lluvia de flores, fuego, rayo, pintura que gotea, fuegos artificiales, burbujas, estrellas, corazones, pegatinas, purpurina, galaxia, píxeles, confeti, ojos saltones que siguen al puntero, dedo, goma y cubo mágico.
 - **Simetrías**: espejo, cuatro esquinas, molinillo y caleidoscopio de 6, 8 y 12.
 - **Sin salirse**: en las plantillas el pincel se queda dentro de la zona donde empiezas.
 - **Colorear solo**: rellena todo el dibujo con una paleta al azar.
@@ -14,7 +14,13 @@ Juego de dibujar para el navegador. Sin instalación ni dependencias: abre `inde
 - **Música**: pintar toca notas según la altura del trazo.
 - **Reto** con cuenta atrás, **modo caos**, **repetición** a cámara rápida (con grabación en vídeo) y **galería** guardada en el dispositivo.
 
+## Como app
+
+Es una PWA: desde el móvil se puede añadir a la pantalla de inicio y abre a pantalla completa, también sin conexión (`manifest.webmanifest` y `sw.js`). Al publicar cambios, sube el número de `CACHE` en `sw.js`.
+
 ## Estructura
+
+- `js/icons.js` iconos vectoriales de la interfaz
 
 - `js/core.js` utilidades y estado
 - `js/templates.js` dibujos, generadores y papeles
