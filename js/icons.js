@@ -115,6 +115,13 @@ const IC = {
   telaviva: '<path class="sw t" d="M2 3c6 4 14 4 20 0M5 4.500c2 5 5 7 7 7s5-2 7-7M12 4v11"/><circle class="h" cx="12" cy="17" r="3.2"/><path class="sh t" d="M9 16l-3-1.500M9 18l-3 2M15 16l3-1.500M15 18l3 2"/>',
   share: '<path class="sw t" d="M8.500 10.500l7-4M8.500 13.500l7 4"/><circle class="w" cx="18" cy="5" r="3"/><circle class="w" cx="6" cy="12" r="3"/><circle class="w" cx="18" cy="19" r="3"/>',
   image: '<rect class="a" x="3" y="4" width="18" height="16" rx="3"/><circle class="s" cx="9" cy="10" r="2"/><path class="w" d="M5 18l5-5 3 3 3-4 4 6z"/>',
+  free: '<path class="sh X" d="M3 9c4-7 6 5 9-1s5-5 9-3"/><path class="sa T" d="M3 18c4-6 6 4 9-1s5-4 9-2"/>',
+  learn: '<path class="s" d="M4 20l1.5-5L16 4.5 19.5 8 9 18.5z"/><path class="w" d="M4 20l1.5-5L9 18.5z"/><path class="h" d="M16 4.5L17.5 3a1.5 1.5 0 012 0L21 4.5a1.5 1.5 0 010 2L19.5 8z"/>' + icStar('l', 6, 6, 4.5, 1.9),
+  voice: '<path class="w" d="M3 9h4l5-4v14l-5-4H3z"/><path class="sa" d="M15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11"/>',
+  mute: '<path class="w" d="M3 9h4l5-4v14l-5-4H3z"/><path class="sh" d="M16 9l5 6M21 9l-5 6"/>',
+  next: '<path class="l" d="M5 5l9 7-9 7z"/><rect class="l" x="16" y="5" width="3.5" height="14" rx="1"/>',
+  back: '<path class="sw" d="M14 5l-7 7 7 7"/>',
+  star: icStar('s', 12, 12, 10.5, 4.6),
   more: '<circle class="w" cx="5" cy="12" r="2.4"/><circle class="w" cx="12" cy="12" r="2.4"/><circle class="w" cx="19" cy="12" r="2.4"/>',
 };
 for (const k in IC) IC[k] = IC[k].replace(/(\d\.\d)00\b/g, '$1');

@@ -27,26 +27,32 @@
     <p class="tag">Pinta con fuego, enredaderas y galaxias. Luego derrite el dibujo.</p>
     <div class="heroBtns">
       <button id="btnSurprise" class="big hot"><i data-ic="dice"></i>Sorpréndeme</button>
-      <button id="btnBlank" class="big"><i data-ic="paper"></i>Lienzo en blanco</button>
       <button id="btnInstall" class="big" hidden><i data-ic="install"></i>Instalar como app</button>
     </div>
   </header>
+  <div id="viewBar" hidden><button id="btnViewBack" class="big"><i data-ic="back"></i>Volver</button><h2 id="viewTitle"></h2></div>
+  <nav id="modes" aria-label="Qué quieres hacer">
+    <button class="mode m1" data-go="libre"><i data-ic="free"></i><b>Dibujo libre</b><small>Un lienzo en blanco y todos los pinceles</small></button>
+    <button class="mode m2" data-go="plantillas"><i data-ic="image"></i><b>Plantillas</b><small>Dibujos para colorear sin salirse</small></button>
+    <button class="mode m3" data-go="aprende"><i data-ic="learn"></i><b>Aprende a dibujar</b><small>Lecciones con voz, de 3 a 8 años</small></button>
+  </nav>
   <section id="secGallery" hidden>
     <h2>Tus obras</h2>
     <div class="grid" id="gridGallery"></div>
   </section>
-  <section>
-    <h2>Lienzos en blanco</h2>
+  <section data-v="libre">
+    <h2>Elige un papel</h2>
     <div class="grid" id="gridPapers"></div>
   </section>
-  <section>
+  <section data-v="plantillas">
     <h2>Dibujos para colorear</h2>
     <div class="grid" id="gridDrawings"></div>
   </section>
-  <section>
+  <section data-v="plantillas">
     <h2>Infinitos <small>pulsa el dado y sale otro distinto</small></h2>
     <div class="grid" id="gridGens"></div>
   </section>
+  <section data-v="aprende" id="secLearn"></section>
   <footer>Paintwild guarda tus obras en este dispositivo.</footer>
 </main>
 
@@ -67,9 +73,23 @@
   </div>
   <nav id="rail" aria-label="Herramientas"></nav>
   <div id="stageWrap">
+    <div id="lesson" hidden>
+      <i class="masc" data-ic="learn"></i>
+      <div class="lsMain"><p id="lsText" aria-live="polite"></p><div id="lsDots" aria-hidden="true"></div></div>
+      <button class="btn" id="lsSay" title="Escuchar otra vez" aria-label="Escuchar otra vez"><i data-ic="voice"></i><span>Escuchar</span></button>
+      <button class="btn" id="lsRetry" title="Borrar y repetir este paso" aria-label="Repetir este paso"><i data-ic="undo"></i><span>Repetir</span></button>
+      <button class="btn" id="lsHelp" title="Paintwild dibuja este paso por ti" aria-label="Ayuda: dibujar este paso"><i data-ic="wand"></i><span>Ayuda</span></button>
+      <button class="btn sq" id="lsMute"></button>
+    </div>
     <div id="stage">
       <canvas id="cBg"></canvas><canvas id="cPaint"></canvas><canvas id="cTmp"></canvas><canvas id="cAnim"></canvas><canvas id="cLine"></canvas><canvas id="cFx"></canvas>
     </div>
+    <div id="lsEnd" hidden><div class="box">
+      <h3>¡Lo has conseguido!</h3><p id="lsEndText"></p>
+      <button class="big hot" id="lsColor"><i data-ic="free"></i>Colorear mi dibujo</button>
+      <button class="big" id="lsNext"><i data-ic="next"></i>Siguiente lección</button>
+      <button class="big" id="lsAgain"><i data-ic="undo"></i>Repetir</button>
+    </div></div>
     <p id="hint"></p>
     <div id="dare" hidden><b id="dareText"></b><div class="bar"><i id="dareBar"></i></div></div>
   </div>
@@ -95,6 +115,7 @@
 <script src="js/templates.js"></script>
 <script src="js/brushes.js"></script>
 <script src="js/gif.js"></script>
+<script src="js/lessons.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

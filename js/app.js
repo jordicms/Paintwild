@@ -335,6 +335,7 @@ function renderFx(now) {
   hoverZone(c, now);
   if (W.overDraw) W.overDraw(c);
   drawEyes(c, now);
+  Lesson.draw(c, now);
   if (W.sym !== 'none' && (W.ptr.on || stroke)) {
     c.save(); c.strokeStyle = PAPER[W.paper].dark ? 'rgba(255,255,255,.22)' : 'rgba(40,20,90,.18)'; c.lineWidth = 2; c.setLineDash([10, 12]); c.beginPath();
     const m = /(\d+)/.exec(W.sym), n = W.sym === 'v' ? 2 : W.sym === 'h' ? 2 : W.sym === '4' ? 4 : +m[1], off = W.sym === 'h' ? 0 : Math.PI / 2;
@@ -431,7 +432,7 @@ function saveWork(quiet) {
   flushTmp();
   const th = mk(360); compose(th.getContext('2d'), 360, performance.now());
   W.id = W.id || Date.now(); W.dirty = false;
-  const rec = { id: W.id, t: Date.now(), tpl: W.tpl ? W.tpl.id : null, seed: W.seed, paper: W.paper, name: W.tpl ? W.tpl.n : PAPER[W.paper].n, thumb: th.toDataURL('image/jpeg', .85), eyes: W.eyes.slice(), live: W.live.slice() };
+  const rec = { id: W.id, t: Date.now(), tpl: W.tpl ? W.tpl.id : null, seed: W.seed, paper: W.paper, name: W.name || (W.tpl ? W.tpl.n : PAPER[W.paper].n), lesson: !!W.name, thumb: th.toDataURL('image/jpeg', .85), eyes: W.eyes.slice(), live: W.live.slice() };
   return new Promise(done => {
     const fail = () => { if (!quiet) toast('No se pudo guardar aquí. Usa Descargar para no perderlo'); done(); };
     try { paintC.toBlob(async blob => { rec.paint = blob; try { await idb('readwrite', s => s.put(rec)); if (!quiet) { toast('Guardado en tus obras'); confetti(60); Snd.fanfare(); } done(); } catch (e) { fail(); } }, 'image/png'); } catch (e) { fail(); }
@@ -488,9 +489,10 @@ function paintLine() {
 }
 function setPaper(id) { W.paper = id; bgX.setTransform(1, 0, 0, 1, 0, 0); PAPER[id].draw(bgX); paintLine(); }
 async function openStudio(o) {
+  Lesson.stop();
   $('#home').hidden = true; $('#studio').hidden = false; closePop();
   try { if (!history.state || !history.state.studio) history.pushState({ studio: 1 }, ''); } catch (e) { }
-  Object.assign(W, { tpl: o.tpl ? TEMPLATES[o.tpl] : null, seed: o.seed || newSeed(), id: o.id || null, base: null, log: [], undo: [], redo: [], redoLog: [], eyes: o.eyes || [], live: o.live || [], dirty: false, busy: false, sym: 'none', chaos: false });
+  Object.assign(W, { tpl: o.tpl ? TEMPLATES[o.tpl] : null, seed: o.seed || newSeed(), id: o.id || null, name: o.name || null, base: null, log: [], undo: [], redo: [], redoLog: [], eyes: o.eyes || [], live: o.live || [], dirty: false, busy: false, sym: 'none', chaos: false });
   killAgents(); stopDare(); clearInterval(chaosT);
   lineA = new Uint8Array(S * S);
   if (W.tpl) {
@@ -509,11 +511,11 @@ async function openStudio(o) {
 }
 function goHome() {
   if ($('#studio').hidden) return;
-  finishStroke(); closePop();
+  finishStroke(); closePop(); Lesson.stop();
   if (W.busy) W.stop = true; else if (W.dirty) saveWork(true).then(buildGallery);
   stopDare(); W.chaos = false; $('#studio').hidden = true; $('#home').hidden = false; buildGallery();
 }
-function fitStage() { const w = $('#stageWrap'), s = Math.max(120, Math.min(w.clientWidth - 16, w.clientHeight - 46)), st = $('#stage').style; st.width = st.height = s + 'px'; }
+function fitStage() { const w = $('#stageWrap'), s = Math.max(120, Math.min(w.clientWidth - 16, w.clientHeight - (Lesson.cur ? $('#lesson').offsetHeight + 20 : 46))), st = $('#stage').style; st.width = st.height = s + 'px'; }
 addEventListener('resize', fitStage);
 
 /* ───── Puntero ───── */
@@ -533,20 +535,21 @@ fxC.addEventListener('pointerdown', e => {
     return;
   }
   pushUndo(); try { fxC.setPointerCapture(e.pointerId); } catch (_) { }
-  stroke = null; beginStroke(p.x, p.y, press(e), seed); stroke.pid = e.pointerId; stroke.c = { ...W.color };
+  stroke = null; beginStroke(p.x, p.y, press(e), seed); stroke.pid = e.pointerId; stroke.c = { ...W.color }; Lesson.pt(p.x, p.y, true);
   Snd.stroke(p.x, p.y, W.brush.snd);
 });
 fxC.addEventListener('pointermove', e => {
   const p = pos(e); W.ptr.x = p.x; W.ptr.y = p.y; W.ptr.on = true; W.ptr.mouse = e.pointerType === 'mouse';
   if (!stroke || stroke.pid !== e.pointerId || W.replaying) return;
   const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-  for (const ev of (evs.length ? evs : [e])) { const q = pos(ev); moveStroke(q.x, q.y, press(ev)); }
+  for (const ev of (evs.length ? evs : [e])) { const q = pos(ev); moveStroke(q.x, q.y, press(ev)); Lesson.pt(q.x, q.y); }
   Snd.stroke(p.x, p.y, W.brush.snd);
 });
 function finishStroke() {
   if (!stroke || W.replaying) return;
   const c = stroke.c, st = endStroke(); if (!c) return;
   act({ t: 'stroke', b: st.br.id, c, z: W.size, s: W.sym, seed: st.seed, p: st.pts });
+  Lesson.up();
 }
 const pointerEnd = e => { if (stroke && stroke.pid === e.pointerId) finishStroke(); };
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) fxC.addEventListener(ev, pointerEnd);
@@ -693,7 +696,7 @@ function selectUI() {
   const dot = $('#dot i'); if (dot) { const ds = clamp(W.size * .4, 3, 52); dot.style.width = dot.style.height = ds + 'px'; dot.style.background = rb ? CONIC : W.color.hex; }
   $('#bInside').classList.toggle('on', W.inside && !!W.tpl);
   $('#bSym').classList.toggle('on', W.sym !== 'none'); $('#symName').textContent = SYMS.find(x => x[0] === W.sym)[1].toLowerCase();
-  $('#workName').textContent = W.tpl ? W.tpl.n : W.paper ? PAPER[W.paper].n : '';
+  $('#workName').textContent = W.name ? W.name : W.tpl ? W.tpl.n : W.paper ? PAPER[W.paper].n : '';
   $('#hint').innerHTML = hintHTML();
 }
 
@@ -736,6 +739,12 @@ function card(grid, label, draw, onOpen) {
   grid.appendChild(el); return el;
 }
 function miniBtn(el, txt, label, fn, cls = '') { const m = document.createElement('button'); m.className = 'mini ' + cls; m.innerHTML = txt; m.title = m.ariaLabel = label; m.onclick = e => { e.stopPropagation(); fn(); }; m.onkeydown = e => e.stopPropagation(); el.appendChild(m); }
+const VIEWS = { libre: 'Dibujo libre', plantillas: 'Plantillas', aprende: 'Aprende a dibujar' };
+let homeView = '', nWorks = 0;
+function setView(v) {
+  homeView = v; $('.hero').hidden = $('#modes').hidden = !!v; $('#viewBar').hidden = !v; $('#viewTitle').textContent = VIEWS[v] || '';
+  $$('#home section[data-v]').forEach(s => { s.hidden = s.dataset.v !== v; }); $('#secGallery').hidden = !!v || !nWorks; $('#home').scrollTop = 0;
+}
 function buildHome() {
   const logo = $('#logo'), cols = ['#ff3d81', '#ff9f1c', '#ffd23f', '#a6f04b', '#2de2e6', '#3a86ff', '#9d4edd', '#f15bb5', '#ff5a36'];
   [...'Paintwild'].forEach((ch, i) => { const s = document.createElement('span'); s.textContent = ch; s.style.color = cols[i]; s.style.animationDelay = (-i * .27) + 's'; s.setAttribute('aria-hidden', 'true'); logo.appendChild(s); });
@@ -746,7 +755,9 @@ function buildHome() {
     const el = card($('#gridGens'), n, c => renderTemplate(c, 220, TEMPLATES[id], seed), () => openStudio({ tpl: id, seed }));
     miniBtn(el, ic('dice'), 'Otro ' + n.toLowerCase(), () => { seed = newSeed(); renderTemplate(el.querySelector('canvas').getContext('2d'), 220, TEMPLATES[id], seed); });
   });
-  $('#btnBlank').onclick = () => openStudio({ paper: 'blanco' });
+  $$('#modes .mode').forEach(b => { b.onclick = () => { try { history.pushState({ view: b.dataset.go }, ''); } catch (e) { } setView(b.dataset.go); }; });
+  $('#btnViewBack').onclick = () => setView('');
+  Lesson.init(); setView('');
   $('#btnSurprise').onclick = () => {
     const ids = Object.keys(TEMPLATES), id = ids[Math.random() * ids.length | 0], dark = Math.random() < .3;
     openStudio({ tpl: id, paper: dark ? ['negro', 'noche', 'pizarra'][Math.random() * 3 | 0] : 'blanco' });
@@ -758,9 +769,9 @@ function buildHome() {
 }
 async function buildGallery() {
   let works = []; try { works = await idb('readonly', s => s.getAll()); } catch (e) { }
-  const g = $('#gridGallery'); g.innerHTML = ''; $('#secGallery').hidden = !works.length;
+  const g = $('#gridGallery'); g.innerHTML = ''; nWorks = works.length; $('#secGallery').hidden = !nWorks || !!homeView;
   works.sort((a, b) => b.t - a.t).forEach(w => {
-    const el = card(g, w.name || 'Obra', c => { const im = new Image(); im.onload = () => c.drawImage(im, 0, 0, 220, 220); im.src = w.thumb; }, () => openStudio({ tpl: w.tpl, seed: w.seed, paper: w.paper, paint: w.paint, id: w.id, eyes: w.eyes, live: w.live }));
+    const el = card(g, w.name || 'Obra', c => { const im = new Image(); im.onload = () => c.drawImage(im, 0, 0, 220, 220); im.src = w.thumb; }, () => openStudio({ tpl: w.tpl, seed: w.seed, paper: w.paper, paint: w.paint, id: w.id, name: w.lesson ? w.name : null, eyes: w.eyes, live: w.live }));
     miniBtn(el, '✕', 'Borrar esta obra', async () => { if (!confirm('¿Borrar esta obra para siempre?')) return; await idb('readwrite', s => s.delete(w.id)); buildGallery(); }, 'del');
   });
 }
@@ -787,7 +798,7 @@ function homeFx() {
 }
 
 /* ───── Que el navegador no se meta: ni zoom, ni atrás/adelante, ni menús ───── */
-addEventListener('popstate', goHome);                       // el gesto «atrás» vuelve al inicio (y guarda) en vez de salir
+addEventListener('popstate', () => { if ($('#studio').hidden) setView(''); else goHome(); });                       // el gesto «atrás» vuelve al inicio (y guarda) en vez de salir
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault());
 addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });

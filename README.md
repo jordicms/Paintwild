@@ -14,6 +14,7 @@ Juego de dibujar para el navegador. Sin instalación ni dependencias: abre `inde
 - **Música**: pintar toca notas según la altura del trazo.
 - **Reto** con cuenta atrás, **modo caos**, **repetición** a cámara rápida (con grabación en vídeo) y **galería** guardada en el dispositivo.
 - **Guardar y compartir**: imagen PNG o **animación GIF** (bucle de las pinturas animadas, o cámara rápida de cómo se pintó), con botón de compartir (WhatsApp, etc.) y de descargar.
+- **Aprende a dibujar**: 29 lecciones para peques de 3 a 8 años (trazos, formas, dibujos con formas y paso a paso), explicadas con voz y con una guía animada sobre el lienzo.
 
 ## Como app
 
