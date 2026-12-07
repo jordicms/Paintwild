@@ -93,6 +93,17 @@ const IC = {
   serpiente: '<path class="sl T" d="M3 18c3-9 6 4 9-3s5-6.500 7.500-7"/><circle class="k" cx="19" cy="7.500" r="1"/><path class="sh t" d="M21 8.500l2 1"/>',
   latido: '<path class="sh" d="M2 12h5l2-6 4 13 3-9 1.500 2H22"/>',
   llama: '<rect class="w" x="9" y="13" width="6" height="9" rx="1"/><path class="s" d="M12 2.500c2 3 3.500 4.500 3.500 6.500a3.500 3.500 0 01-7 0c0-2 1.500-3.500 3.500-6.500z"/><path class="h" d="M12 7c1 1.300 1.500 2 1.500 2.800a1.500 1.500 0 01-3 0c0-.8.500-1.500 1.500-2.800z"/>',
+  chispas: '<path class="sw T" d="M4 21l7-8"/>' + icStar('s', 15, 8, 7.5, 2, 4) + '<circle class="h" cx="21" cy="15" r="1.3"/><circle class="a" cx="7" cy="5" r="1.3"/>',
+  electricidad: '<path class="ss" d="M5 12l3-5 3 9 3-8 2.5 6L19 12"/><circle class="w" cx="3.5" cy="12" r="2.5"/><circle class="w" cx="20.5" cy="12" r="2.5"/>',
+  agua: '<path class="b" d="M2 9c3.3-4 6.7 4 10 0s6.7 4 10 0v12H2z"/><path class="sa" d="M2 9c3.3-4 6.7 4 10 0s6.7 4 10 0"/><path class="sw t" d="M5 15c2-2 4 2 6 0M13 18.5c2-2 4 2 6 0"/>',
+  hierba: '<path class="sl" d="M4 21c0-6 1-10 3-13M9 21c0-8 0-12 2-17M14 21c0-7 1-11 4-15M19 21c0-4 1-7 3-9"/>',
+  viento: '<path class="sw" d="M2 8h11a3 3 0 10-3-3"/><path class="sa" d="M2 13h16a3 3 0 11-3 3"/><path class="sw t" d="M2 18h7"/>',
+  lluvia: '<path class="w" d="M6 13a4 4 0 01.5-8 5.5 5.5 0 0110.5 1 3.5 3.5 0 01.5 7z"/><path class="sb" d="M8 16l-1.5 4M12.5 16L11 20M17 16l-1.5 4"/>',
+  nieve: '<path class="sw" d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17"/><path class="sa t" d="M9.5 4L12 6.5 14.5 4M9.5 20l2.5-2.5 2.5 2.5"/>',
+  burbujas2: '<circle class="sa" cx="8" cy="16" r="4.5"/><circle class="sa t" cx="15" cy="9" r="3"/><circle class="a" cx="9" cy="4.5" r="1.8"/><path class="sw t" d="M20 21v-6M18 17l2-2 2 2"/>',
+  luciernagas: '<circle class="s" cx="7" cy="8" r="2.5"/><circle class="ss t" cx="7" cy="8" r="5"/><circle class="l" cx="17" cy="15" r="2.5"/><circle class="sl t" cx="17" cy="15" r="5"/><circle class="s" cx="18" cy="4" r="1.3"/><circle class="l" cx="6" cy="19" r="1.3"/>',
+  peces: '<path class="a" d="M3 12c3-5 9-5 13 0-4 5-10 5-13 0z"/><path class="h" d="M15 12l6-4.5v9z"/><circle class="k" cx="7" cy="11" r="1.2"/>',
+  more: '<circle class="w" cx="5" cy="12" r="2.4"/><circle class="w" cx="12" cy="12" r="2.4"/><circle class="w" cx="19" cy="12" r="2.4"/>',
 };
 for (const k in IC) IC[k] = IC[k].replace(/(\d\.\d)00\b/g, '$1');
 const ic = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || IC.dot}</svg>`;

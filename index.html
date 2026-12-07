@@ -56,30 +56,16 @@
     <div class="grp">
       <button class="btn" id="bUndo" title="Deshacer (Ctrl+Z)"><i data-ic="undo"></i><span>Deshacer</span></button>
       <button class="btn" id="bRedo" title="Rehacer (Ctrl+Y)"><i data-ic="redo"></i><span>Rehacer</span></button>
-      <button class="btn" id="bClear" title="Borrar toda la pintura"><i data-ic="trash"></i><span>Borrar todo</span></button>
+      <button class="btn" id="bClear" title="Borrar toda la pintura"><i data-ic="trash"></i><span>Borrar</span></button>
     </div>
     <b id="workName"></b>
-    <button class="btn tog" id="bSound" title="Pintar hace música"><i data-ic="sound"></i><span>Música</span><u></u></button>
-    <button class="btn" id="bSave"><i data-ic="save"></i><span>Guardar</span></button>
-    <button class="btn hot" id="bDown"><i data-ic="down"></i><span>Descargar</span></button>
+    <button class="btn tog" id="bInside" title="El pincel solo pinta dentro de la zona donde empiezas"><i data-ic="inside"></i><span>Sin salirse</span><u></u></button>
+    <button class="btn menu" id="bSym" title="Simetría"><i data-ic="sym"></i><span>Simetría: <b id="symName">ninguna</b></span></button>
+    <button class="btn menu" id="bMagic" title="Magia: colorear solo y locuras"><i data-ic="wand"></i><span>Magia</span></button>
+    <button class="btn menu" id="bMore" title="Papel, reto, caos, repetición y música"><i data-ic="more"></i><span>Más</span></button>
+    <button class="btn menu hot" id="bSave" title="Guardar o descargar"><i data-ic="save"></i><span>Guardar</span></button>
   </div>
-  <div id="opts">
-    <div class="og"><em>Ayudas</em>
-      <button class="btn tog" id="bInside" title="El pincel solo pinta dentro de la zona donde empiezas"><i data-ic="inside"></i><span>Sin salirse</span><u></u></button>
-      <button class="btn menu" id="bSym"><i data-ic="sym"></i><span>Simetría: <b id="symName">ninguna</b></span></button>
-      <button class="btn menu" id="bPaper"><i data-ic="paper"></i><span>Papel</span></button>
-    </div>
-    <div class="og"><em>Magia</em>
-      <button class="btn" id="bAuto" title="Colorea todo el dibujo con colores al azar"><i data-ic="wand"></i><span>Colorear solo</span></button>
-      <button class="btn menu" id="bFx"><i data-ic="fx"></i><span>Locuras</span></button>
-    </div>
-    <div class="og"><em>Juego</em>
-      <button class="btn" id="bDare" title="Te propone qué dibujar, con cuenta atrás"><i data-ic="watch"></i><span>Reto</span></button>
-      <button class="btn tog" id="bChaos" title="Cambia de pincel y color cada pocos segundos"><i data-ic="chaos"></i><span>Caos</span><u></u></button>
-      <button class="btn menu" id="bReplay"><i data-ic="replay"></i><span>Repetición</span></button>
-    </div>
-  </div>
-  <aside id="brushes" aria-label="Pinceles"></aside>
+  <nav id="rail" aria-label="Herramientas"></nav>
   <div id="stageWrap">
     <div id="stage">
       <canvas id="cBg"></canvas><canvas id="cPaint"></canvas><canvas id="cTmp"></canvas><canvas id="cAnim"></canvas><canvas id="cLine"></canvas><canvas id="cFx"></canvas>
@@ -87,19 +73,6 @@
     <p id="hint"></p>
     <div id="dare" hidden><b id="dareText"></b><div class="bar"><i id="dareBar"></i></div></div>
   </div>
-  <aside id="side">
-    <h4>Color</h4>
-    <div class="cbtns">
-      <button class="btn" id="cRainbow"><i class="chip rb"></i><span>Arcoíris</span></button>
-      <button class="btn" id="cPick"><i class="chip" id="pickChip" data-ic="pick"></i><span>Otro color</span></button>
-      <button class="btn" id="cRand"><i data-ic="dice"></i><span>Al azar</span></button>
-    </div>
-    <div id="swatches" aria-label="Colores"></div>
-    <h4><label for="size">Grosor</label></h4>
-    <div id="sizeRow"><input id="size" type="range" min="4" max="130" value="26"><span id="dot"><i></i></span></div>
-    <h4>Relleno del cubo</h4>
-    <div id="fills"></div>
-  </aside>
   <div id="pop" hidden></div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
