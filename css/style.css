@@ -129,6 +129,12 @@ footer{color:var(--muted);font-size:14px;margin-top:44px!important}
   max-width:calc(100% - 24px);box-shadow:0 6px 0 rgba(0,0,0,.3);z-index:5;pointer-events:none;font-size:15px}
 #dare .bar{height:6px;border-radius:3px;background:rgba(0,0,0,.18);margin-top:6px;overflow:hidden}
 #dare .bar i{display:block;height:100%;background:var(--hot);width:100%}
+#share{position:fixed;inset:0;z-index:40;background:rgba(10,6,28,.78);display:grid;place-items:center;padding:16px}
+#share .box{background:var(--panel);border:2px solid var(--aqua);border-radius:22px;padding:16px 18px 18px;width:min(420px,100%);max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 70px rgba(0,0,0,.7)}
+#share h3{margin:0;font:400 24px var(--display);color:var(--sun)}
+#shImg,#shVid{width:100%;aspect-ratio:1;object-fit:contain;border-radius:12px;background:#0f0a25;display:block}
+#shNote{margin:0;font-size:14px;color:var(--muted)}
+.shBtns{display:flex;gap:8px;flex-wrap:wrap}.shBtns .btn{flex:1;padding:11px 12px}
 #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,30px);background:#fff;color:#221a44;padding:10px 20px;border-radius:999px;font-weight:900;opacity:0;
   transition:.25s;pointer-events:none;z-index:50;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:90vw;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}

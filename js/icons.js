@@ -113,6 +113,8 @@ const IC = {
   cometas: '<path class="ss T" opacity=".7" d="M3 21L13 11"/><path class="sa t" d="M3 14l5-5M10 21l5-5"/>' + icStar('w', 16.5, 7.5, 6, 2.5, 5),
   corazonesv: '<g transform="translate(3.6 3.4) scale(.7)"><path class="h" d="M12 21C5 15 2 12 2 8a5 5 0 0110-1 5 5 0 0110 1c0 4-3 7-10 13z"/></g><path class="sh t" d="M2.500 6a8 8 0 000 10M21.500 6a8 8 0 010 10"/>',
   telaviva: '<path class="sw t" d="M2 3c6 4 14 4 20 0M5 4.500c2 5 5 7 7 7s5-2 7-7M12 4v11"/><circle class="h" cx="12" cy="17" r="3.2"/><path class="sh t" d="M9 16l-3-1.500M9 18l-3 2M15 16l3-1.500M15 18l3 2"/>',
+  share: '<path class="sw t" d="M8.500 10.500l7-4M8.500 13.500l7 4"/><circle class="w" cx="18" cy="5" r="3"/><circle class="w" cx="6" cy="12" r="3"/><circle class="w" cx="18" cy="19" r="3"/>',
+  image: '<rect class="a" x="3" y="4" width="18" height="16" rx="3"/><circle class="s" cx="9" cy="10" r="2"/><path class="w" d="M5 18l5-5 3 3 3-4 4 6z"/>',
   more: '<circle class="w" cx="5" cy="12" r="2.4"/><circle class="w" cx="12" cy="12" r="2.4"/><circle class="w" cx="19" cy="12" r="2.4"/>',
 };
 for (const k in IC) IC[k] = IC[k].replace(/(\d\.\d)00\b/g, '$1');

@@ -366,6 +366,7 @@ function loop(now) {
   if (W.live.length || animDirty) { animX.clearRect(0, 0, S, S); animDirty = W.live.length > 0; if (animDirty) drawLive(animX, now); }
   renderFx(now);
   if (W.rec) compose(W.rec.x, W.rec.c.width, now);
+  if (W.cap && ++W.cap.k % W.cap.every === 0) grab(now);
 }
 
 /* ───── Repetición a cámara rápida (y vídeo) ───── */
@@ -376,12 +377,13 @@ async function replay(record) {
   if (!W.log.length) { toast('Pinta algo primero y luego lo repetimos'); return; }
   flushTmp(); killAgents();
   const final = copyPaint(), finalEyes = W.eyes.slice(), finalLive = W.live.slice(), keep = { brush: W.brush, color: W.color, size: W.size, sym: W.sym };
-  W.busy = W.replaying = true; W.stop = false; resetPaint(); toast(record ? 'Grabando la repetición…' : 'Repetición. Toca el lienzo para saltarla', 2600);
+  W.busy = W.replaying = true; W.stop = false; resetPaint(); toast(record ? 'Grabando cómo lo pintaste…' : 'Repetición. Toca el lienzo para saltarla', 2600);
+  if (record === 'gif') W.cap = { frames: [], every: 3, k: 0 };
   let mr = null, chunks = [];
-  if (record) {
+  if (record === true) {
     try {
       const c = mk(720); W.rec = { c, x: c.getContext('2d') };
-      const mime = ['video/webm;codecs=vp9', 'video/webm', 'video/mp4'].find(m => MediaRecorder.isTypeSupported(m));
+      const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
       mr = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 5e6 }); mr.ondataavailable = e => e.data.size && chunks.push(e.data); mr.start();
     } catch (e) { W.rec = null; mr = null; toast('Este navegador no puede grabar vídeo'); }
   }
@@ -406,9 +408,10 @@ async function replay(record) {
   if (mr) {
     await frames(40);
     try { await new Promise(res => { mr.onstop = res; mr.stop(); setTimeout(res, 3000); }); } catch (e) { } W.rec = null;
-    const blob = new Blob(chunks, { type: mr.mimeType }); download(blob, 'paintwild-' + stamp() + (mr.mimeType.includes('mp4') ? '.mp4' : '.webm')); toast('Vídeo descargado');
+    const blob = new Blob(chunks, { type: mr.mimeType }); showShare(blob, mr.mimeType.includes('mp4') ? 'mp4' : 'webm', 'Tu vídeo');
   }
-  W.busy = W.replaying = false; selectUI();
+  let capFrames = null; if (W.cap) { await frames(2); const now = performance.now(); for (let i = 0; i < 4; i++) grab(now + i * 120); capFrames = W.cap.frames; W.cap = null; }
+  W.busy = W.replaying = false; selectUI(); return capFrames;
 }
 
 /* ───── Guardar, descargar y galería (IndexedDB) ───── */
@@ -436,7 +439,45 @@ function saveWork(quiet) {
 }
 function exportPng() {
   flushTmp(); const c = mk(S); compose(c.getContext('2d'), S, performance.now());
-  c.toBlob(b => { download(b, 'paintwild-' + stamp() + '.png'); toast('Imagen descargada'); confetti(80); Snd.fanfare(); }, 'image/png');
+  c.toBlob(b => { showShare(b, 'png', 'Tu obra'); confetti(80); Snd.fanfare(); }, 'image/png');
+}
+/* ───── Animación en GIF: bucle de las pinturas animadas o, si no hay, cómo se pintó el dibujo ───── */
+const GIF = 400, gifC = mk(GIF), gifX = gifC.getContext('2d', { willReadFrequently: true });
+function grab(now) {
+  const cp = W.cap; compose(gifX, GIF, now); cp.frames.push(gifX.getImageData(0, 0, GIF, GIF).data);
+  if (cp.frames.length >= 96) { cp.frames = cp.frames.filter((_, i) => i % 2 === 0); cp.every *= 2; }
+}
+async function exportGif() {
+  if (W.busy) return; flushTmp();
+  let fr, delays;
+  if (W.live.length || W.eyes.length) {
+    const t0 = performance.now(); W.cap = { frames: [], every: 1, k: 0 }; for (let i = 0; i < 36; i++) grab(t0 + i * 85); fr = W.cap.frames; W.cap = null; delays = fr.map(() => 8);
+  } else if (W.log.length) {
+    fr = await replay('gif'); if (!fr || !fr.length) return; delays = fr.map((_, i) => i >= fr.length - 4 ? 45 : 9);
+  } else return toast('Aún no hay nada que animar: usa una pintura animada o pinta algo y grabo cómo lo haces', 4500);
+  W.busy = true; toast('Creando el GIF…', 60000);
+  try { const blob = await gifEncode(fr, GIF, GIF, delays, k => { $('#toast').textContent = 'Creando el GIF… ' + Math.round(k * 100) + '%'; }); $('#toast').classList.remove('show'); showShare(blob, 'gif', 'Tu animación'); confetti(80); Snd.fanfare(); }
+  catch (e) { console.error(e); toast('No se pudo crear el GIF'); }
+  W.busy = false;
+}
+/* ───── Ventana de resultado: vista previa, compartir (WhatsApp y demás) y descargar ───── */
+let shareItem = null;
+function showShare(blob, ext, title) {
+  const name = 'paintwild-' + stamp() + '.' + ext, file = new File([blob], name, { type: blob.type });
+  if (shareItem) URL.revokeObjectURL(shareItem.url);
+  shareItem = { blob, name, file, url: URL.createObjectURL(blob) };
+  const vid = ext === 'mp4' || ext === 'webm', img = $('#shImg'), v = $('#shVid');
+  img.hidden = vid; v.hidden = !vid; if (vid) { v.src = shareItem.url; } else { v.removeAttribute('src'); img.src = shareItem.url; }
+  let can = false; try { can = !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { }
+  $('#shShare').hidden = !can; $('#shTitle').textContent = title;
+  $('#shNote').textContent = (can ? 'Pulsa Compartir y elige WhatsApp o la app que quieras.' : 'Este dispositivo no deja compartir directamente: descárgalo y adjúntalo en WhatsApp.') + ' Pesa ' + (blob.size > 1e6 ? (blob.size / 1e6).toFixed(1) + ' MB' : Math.ceil(blob.size / 1e3) + ' KB') + '.';
+  $('#share').hidden = false;
+}
+function initShare() {
+  const close = () => { $('#share').hidden = true; $('#shVid').pause(); };
+  $('#shClose').onclick = close; $('#share').onclick = e => { if (e.target.id === 'share') close(); };
+  $('#shDown').onclick = () => { download(shareItem.blob, shareItem.name); toast('Descargado'); };
+  $('#shShare').onclick = async () => { try { await navigator.share({ files: [shareItem.file], title: 'Paintwild' }); } catch (e) { if (e.name !== 'AbortError') toast('No se pudo compartir. Prueba a descargarlo'); } };
 }
 
 /* ───── Abrir el estudio ───── */
@@ -516,7 +557,7 @@ addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
   else if (e.key === '[') setSize(W.size - 6); else if (e.key === ']') setSize(W.size + 6);
-  else if (e.key === 'Escape') closePop();
+  else if (e.key === 'Escape') { closePop(); $('#share').hidden = true; }
 });
 
 /* ───── Interfaz del estudio ───── */
@@ -621,7 +662,8 @@ function buildStudioUI() {
     ['Juego', [{ i: 'watch', n: 'Reto', fn: startDare }, { i: 'chaos', n: 'Modo caos', on: !!W.chaos, fn: toggleChaos }]],
     ['Repetición', [{ i: 'play', n: 'Ver cómo lo pintaste', fn: () => replay(false) }].concat(window.MediaRecorder ? [{ i: 'rec', n: 'Grabar vídeo', fn: () => replay(true) }] : [])],
     ['Sonido', [{ i: 'sound', n: W.sound ? 'Música: sí' : 'Música: no', on: W.sound, fn: () => { W.sound = !W.sound; Snd.init(); } }]]]); };
-  $('#bSave').onclick = e => menu(e.currentTarget, 'save', [['Guardar', [{ i: 'save', n: 'En tus obras', fn: () => saveWork(false) }, { i: 'down', n: 'Descargar imagen', fn: exportPng }]]]);
+  $('#bSave').onclick = e => menu(e.currentTarget, 'save', [['Guardar', [{ i: 'save', n: 'En tus obras', fn: () => saveWork(false) }]], ['Descargar o compartir', [{ i: 'image', n: 'Imagen', fn: exportPng }, { i: 'replay', n: 'Animación GIF', fn: exportGif }]]]);
+  initShare();
   document.addEventListener('pointerdown', e => { if (popKey !== null && !e.target.closest('#pop') && !e.target.closest('.rb') && !e.target.closest('.btn.menu')) closePop(); });
 }
 function hintHTML() {
