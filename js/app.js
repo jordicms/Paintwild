@@ -525,15 +525,15 @@ const RAINBOW = { mode: 'rainbow', h: 0, s: 95, l: 58 };
 const GROUPS = [
   ['Clásicos', 'Clásicos', ['tinta', 'cali', 'acuarela', 'tiza', 'spray']],
   ['Telas', 'Telas', ['punto', 'escoces', 'vaquero', 'estampado', 'seda', 'encaje', 'bordado', 'costura']],
-  ['Animadas', 'Animadas', ['rio', 'luces', 'desfile', 'serpiente', 'latido', 'llama', 'chispas', 'electricidad']],
-  ['Naturaleza viva', 'Naturaleza', ['agua', 'hierba', 'viento', 'lluvia', 'nieve', 'burbujas2', 'luciernagas', 'peces']],
+  ['Animadas', 'Animadas', ['rio', 'luces', 'desfile', 'serpiente', 'latido', 'llama', 'chispas', 'electricidad', 'lava', 'cometas', 'corazonesv', 'hormigas', 'telaviva']],
+  ['Naturaleza viva', 'Naturaleza', ['agua', 'hierba', 'viento', 'lluvia', 'nieve', 'burbujas2', 'luciernagas', 'peces', 'olas', 'humo', 'hojas', 'mariposas', 'aurora']],
   ['Luz y brillo', 'Brillo', ['neon', 'arco', 'tubo', 'purpu', 'galaxia', 'rayo']],
   ['Crecen solos', 'Crecen', ['vid', 'flores', 'fuego', 'gota', 'cohetes']],
   ['Texturas', 'Texturas', ['tela', 'pelo', 'pixel', 'confeti', 'burb']],
   ['Sellos', 'Sellos', ['estrellas', 'cora', 'emoji', 'ojos']],
   ['Retocar', 'Retocar', ['goma', 'dedo']],
 ];
-const SHORT = { arco: 'Arcoíris', flores: 'Flores', gota: 'Goteo', cohetes: 'Fuegos', ojos: 'Ojos', pelo: 'Pelo', emoji: 'Pegatinas', punto: 'Lana', escoces: 'Escocesa', vaquero: 'Vaquera', estampado: 'Estampado', seda: 'Seda', bordado: 'Bordado', rio: 'Río', luces: 'Luces', latido: 'Latido', hierba: 'Hierba', lluvia: 'Lluvia', burbujas2: 'Burbujas' };
+const SHORT = { arco: 'Arcoíris', flores: 'Flores', gota: 'Goteo', cohetes: 'Fuegos', ojos: 'Ojos', pelo: 'Pelo', emoji: 'Pegatinas', punto: 'Lana', escoces: 'Escocesa', vaquero: 'Vaquera', estampado: 'Estampado', seda: 'Seda', bordado: 'Bordado', rio: 'Río', luces: 'Luces', latido: 'Latido', hierba: 'Hierba', lluvia: 'Lluvia', burbujas2: 'Burbujas', hojas: 'Hojas', aurora: 'Aurora', corazonesv: 'Latidos', telaviva: 'Telaraña' };
 const SIZES = [6, 14, 26, 44, 70, 110];
 W.gLast = GROUPS.map(g => g[2][0]);
 const groupOf = id => GROUPS.findIndex(g => g[2].includes(id));

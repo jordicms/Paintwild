@@ -103,6 +103,16 @@ const IC = {
   burbujas2: '<circle class="sa" cx="8" cy="16" r="4.5"/><circle class="sa t" cx="15" cy="9" r="3"/><circle class="a" cx="9" cy="4.5" r="1.8"/><path class="sw t" d="M20 21v-6M18 17l2-2 2 2"/>',
   luciernagas: '<circle class="s" cx="7" cy="8" r="2.5"/><circle class="ss t" cx="7" cy="8" r="5"/><circle class="l" cx="17" cy="15" r="2.5"/><circle class="sl t" cx="17" cy="15" r="5"/><circle class="s" cx="18" cy="4" r="1.3"/><circle class="l" cx="6" cy="19" r="1.3"/>',
   peces: '<path class="a" d="M3 12c3-5 9-5 13 0-4 5-10 5-13 0z"/><path class="h" d="M15 12l6-4.5v9z"/><circle class="k" cx="7" cy="11" r="1.2"/>',
+  humo: '<circle class="w" cx="9" cy="17.5" r="4"/><circle class="w" opacity=".75" cx="14" cy="11" r="3.2"/><circle class="w" opacity=".5" cx="10.5" cy="5" r="2.3"/>',
+  lava: '<path class="v" d="M2 21l6-11h8l6 11z"/><path class="h" d="M8 10c0-3 1.5-3 1.5-5 1 1 1.5 2 1.5 3 .5-2 1.5-3 1.5-5 2 2 3.5 4 3.5 7z"/><path class="ss" d="M11 12v4.5M14.5 12v2"/>',
+  hojas: '<path class="s" d="M4 20C4 9 10 4 20 4c0 10-5 16-16 16z"/><path class="sh t" d="M4 20L15 9M9 15V10M11.5 12.5H16"/>',
+  mariposas: '<path class="h" d="M12 12C9 5 2 4 2 9c0 4 5 5 10 3z"/><path class="a" d="M12 12c3-7 10-8 10-3 0 4-5 5-10 3z"/><path class="s" d="M12 12c-4 1-7 4-5 7 2 2 5-2 5-7z"/><path class="s" d="M12 12c4 1 7 4 5 7-2 2-5-2-5-7z"/><path class="sw t" d="M12 8.5v10"/>',
+  olas: '<path class="b" d="M2 21v-7c3-6 9-8 13-5-3 0-4 2-3 4 2 2 6 1 10-2v10z"/><path class="sw" d="M2 14c3-6 9-8 13-5"/>',
+  aurora: '<path class="sl X" d="M6 20V10"/><path class="sa X" d="M12 20V5"/><path class="sv X" d="M18 20v-8"/><circle class="w" cx="5" cy="4" r="1"/><circle class="w" cx="19" cy="5" r="1"/>',
+  hormigas: '<path class="sw t" d="M8 8.500l2 3.500-2 3.500M12 7.500v9M15 8.500l-2 3.500 2 3.500M20 9l2-3"/><circle class="w" cx="5" cy="12" r="3"/><circle class="w" cx="11" cy="12" r="2.4"/><circle class="w" cx="18" cy="12" r="3.4"/>',
+  cometas: '<path class="ss T" opacity=".7" d="M3 21L13 11"/><path class="sa t" d="M3 14l5-5M10 21l5-5"/>' + icStar('w', 16.5, 7.5, 6, 2.5, 5),
+  corazonesv: '<g transform="translate(3.6 3.4) scale(.7)"><path class="h" d="M12 21C5 15 2 12 2 8a5 5 0 0110-1 5 5 0 0110 1c0 4-3 7-10 13z"/></g><path class="sh t" d="M2.500 6a8 8 0 000 10M21.500 6a8 8 0 010 10"/>',
+  telaviva: '<path class="sw t" d="M2 3c6 4 14 4 20 0M5 4.500c2 5 5 7 7 7s5-2 7-7M12 4v11"/><circle class="h" cx="12" cy="17" r="3.2"/><path class="sh t" d="M9 16l-3-1.500M9 18l-3 2M15 16l3-1.500M15 18l3 2"/>',
   more: '<circle class="w" cx="5" cy="12" r="2.4"/><circle class="w" cx="12" cy="12" r="2.4"/><circle class="w" cx="19" cy="12" r="2.4"/>',
 };
 for (const k in IC) IC[k] = IC[k].replace(/(\d\.\d)00\b/g, '$1');

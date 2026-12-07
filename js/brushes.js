@@ -278,6 +278,8 @@ animBrush('rio', 'Río de color', 'rio'); animBrush('luces', 'Luces que parpadea
 animBrush('serpiente', 'Serpiente', 'serpiente'); animBrush('latido', 'Latido de neón', 'latido'); animBrush('llama', 'Llamas', 'llama');
 animBrush('chispas', 'Chispas', 'chispas'); animBrush('electricidad', 'Electricidad', 'electricidad');
 animBrush('agua', 'Agua', 'agua'); animBrush('hierba', 'Hierba al viento', 'hierba'); animBrush('viento', 'Viento', 'viento'); animBrush('lluvia', 'Nube de lluvia', 'lluvia');
+animBrush('humo', 'Humo', 'humo'); animBrush('lava', 'Lava', 'lava'); animBrush('hojas', 'Hojas de otoño', 'hojas'); animBrush('mariposas', 'Mariposas', 'mariposas'); animBrush('olas', 'Olas', 'olas');
+animBrush('aurora', 'Aurora boreal', 'aurora'); animBrush('hormigas', 'Hormigas', 'hormigas'); animBrush('cometas', 'Cometas', 'cometas'); animBrush('corazonesv', 'Corazones que laten', 'corazonesv'); animBrush('telaviva', 'Telaraña viva', 'telaviva');
 animBrush('nieve', 'Nieve', 'nieve'); animBrush('burbujas2', 'Burbujas que suben', 'burbujas2'); animBrush('luciernagas', 'Luciérnagas', 'luciernagas'); animBrush('peces', 'Peces', 'peces');
 
 function drawLive(c, t) {
@@ -363,6 +365,65 @@ function drawLive(c, t) {
       c.lineWidth = Math.max(1, w * .05); c.strokeStyle = lc(0, 25, .9);
       for (let b = 0; b < 2; b++) { const i = 1 + Math.floor(H(fr + b * 7.3) * (n - 2)), [nx, ny] = N(i), sg = H(fr, b) < .5 ? -1 : 1; c.beginPath(); c.moveTo(q[i * 2], q[i * 2 + 1]); for (let k = 1; k <= 3; k++) c.lineTo(q[i * 2] + nx * sg * k * w * .4 + (H(fr + k, b) - .5) * w * .5, q[i * 2 + 1] + ny * sg * k * w * .4 + (H(fr + k, b + 3) - .5) * w * .5); c.stroke(); }
       c.lineJoin = 'round';
+    } else if (o.k === 'humo') {
+      const HH = w * 7; c.lineWidth = w * .25; c.strokeStyle = lc(0, -22, .6); path(); c.stroke();
+      for (let i = 0; i < n; i += 2) { const ph = (t * .05 * (.6 + H(i, 3) * .8) + H(i, 1) * HH) % HH, k = ph / HH; c.fillStyle = lc(0, 10, .24 * (1 - k)); c.beginPath(); c.arc(p[i * 2] + Math.sin(ph * .02 + i) * w * k + k * w * .8, p[i * 2 + 1] - ph, w * (.3 + k * .9), 0, TAU); c.fill(); }
+    } else if (o.k === 'lava') {
+      c.lineWidth = w * 1.15; c.strokeStyle = lc(0, -26); path(); c.stroke();
+      for (let i = 0; i < n; i++) { c.fillStyle = lc(0, 9 * Math.sin(i * .2 - t * .003), 1, 22 * Math.sin(i * .13 + t * .002)); c.beginPath(); c.arc(p[i * 2], p[i * 2 + 1], w * (.42 + .16 * Math.sin(i * .35 - t * .004)), 0, TAU); c.fill(); }
+      c.lineWidth = w * .26; c.strokeStyle = lc(0, 28, .8, 32); c.setLineDash([w * 1.4, w * .8]); c.lineDashOffset = -t * .03; path(); c.stroke(); c.setLineDash([]);
+      c.lineWidth = Math.max(1.5, w * .07);
+      for (let i = 2; i < n; i += 5) { const k = (t * .0016 * (.6 + H(i, 2)) + H(i)) % 1; c.strokeStyle = lc(0, 32, 1 - k, 30); c.beginPath(); c.arc(p[i * 2] + (H(i, 1) - .5) * w * .5, p[i * 2 + 1] + (H(i, 3) - .5) * w * .5, w * .3 * k, 0, TAU); c.stroke(); }
+    } else if (o.k === 'hojas') {
+      const HH = w * 8; c.lineWidth = Math.max(3, w * .2); c.strokeStyle = 'hsl(25,45%,28%)'; path(); c.stroke();
+      for (let i = 0; i < n; i++) {
+        const fall = i % 2 === 0, ph = fall ? (t * .045 * (.6 + H(i, 3) * .8) + H(i, 1) * HH) % HH : 0, x = p[i * 2] + (fall ? Math.sin(ph * .025 + i * 2) * w * .9 : (H(i, 6) - .5) * w * .9), y = p[i * 2 + 1] + ph + (fall ? 0 : (H(i, 7) - .5) * w * .7);
+        c.save(); c.translate(x, y); c.rotate(fall ? Math.sin(ph * .03 + i) * 1.3 + i : H(i, 4) * 6.28 + Math.sin(t * .003 + i) * .15); c.fillStyle = lc(0, (H(i, 2) - .5) * 18, fall ? Math.min(1, 2.5 * (1 - ph / HH)) : 1, (H(i, 5) - .5) * 55); c.beginPath(); c.ellipse(0, 0, w * .3, w * .14, 0, 0, TAU); c.fill(); c.restore();
+      }
+    } else if (o.k === 'mariposas') {
+      const cnt = Math.max(1, Math.floor(n * 6 / (w * 4 + 60)));
+      for (let j = 0; j < cnt; j++) {
+        const f = (t * .006 * (.5 + H(j)) + j * (n - 1) / cnt) % (n - 1), i = f | 0, x = p[i * 2] + Math.cos(t * .0021 + j * 2.4) * w * .9, y = p[i * 2 + 1] + Math.sin(t * .0033 + j * 1.7) * w * .9, fl = .25 + .75 * Math.abs(Math.sin(t * .018 + j * 2));
+        c.save(); c.translate(x, y); c.rotate(Math.sin(t * .0012 + j * 3) * .7);
+        for (const sx of [-1, 1]) { c.fillStyle = lc(0, 0, .95, (j % 4) * 35); c.beginPath(); c.ellipse(sx * w * .26 * fl, -w * .12, w * .27 * fl, w * .3, sx * .35, 0, TAU); c.fill(); c.fillStyle = lc(0, 18, .95, (j % 4) * 35 + 40); c.beginPath(); c.ellipse(sx * w * .2 * fl, w * .2, w * .19 * fl, w * .2, -sx * .4, 0, TAU); c.fill(); }
+        c.strokeStyle = '#2a1b3d'; c.lineWidth = Math.max(1.5, w * .07); c.beginPath(); c.moveTo(0, -w * .28); c.lineTo(0, w * .3); c.stroke(); c.restore();
+      }
+    } else if (o.k === 'olas') {
+      const HH = w * 2.6; c.lineWidth = HH; c.strokeStyle = lc(0, -4, .5); path(); c.stroke(); c.lineWidth = HH * .55; c.strokeStyle = lc(0, 10, .4); path(); c.stroke();
+      for (let k = 0; k < 3; k++) { const d = (t * .03 + k * HH / 3) % HH, al = Math.sin(Math.PI * d / HH); c.strokeStyle = `rgba(255,255,255,${.85 * al})`; c.lineWidth = Math.max(1.5, w * .2 * al); c.beginPath(); for (let i = 0; i < n; i++) { const [nx, ny] = N(i), f = d - HH / 2 + Math.sin(i * .3 + k * 2 + t * .002) * w * .14; c.lineTo(p[i * 2] + nx * f, p[i * 2 + 1] + ny * f); } c.stroke(); }
+    } else if (o.k === 'aurora') {
+      let x0 = 1e9, x1 = -1e9; for (let i = 0; i < n; i++) { x0 = Math.min(x0, p[i * 2]); x1 = Math.max(x1, p[i * 2]); }
+      const g = c.createLinearGradient(x0 - 1, 0, x1 + 1, 0); for (let k = 0; k <= 4; k++) g.addColorStop(k / 4, lc(0, 6, 1, 55 * Math.sin(k * 1.3 + t * .0007)));
+      c.fillStyle = g; const hh = i => w * (2.6 + 1.2 * Math.sin(i * .15 + t * .0015) + .6 * Math.sin(i * .4 - t * .003));
+      for (const [k, al] of [[1, .13], [.7, .16], [.42, .2], [.18, .28]]) { c.globalAlpha = al; c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 1; i < n; i++) c.lineTo(p[i * 2], p[i * 2 + 1]); for (let i = n - 1; i >= 0; i--) c.lineTo(p[i * 2] + Math.sin(i * .2 + t * .001) * w * .3 * k, p[i * 2 + 1] - hh(i) * k); c.fill(); }
+      c.globalAlpha = 1;
+    } else if (o.k === 'hormigas') {
+      const z = Math.max(3, w * .16), cnt = Math.max(1, Math.floor(n * 6 / (z * 7))); c.lineWidth = 1.2; c.strokeStyle = lc(0, 0, .22); c.setLineDash([2, 7]); path(); c.stroke(); c.setLineDash([]);
+      for (let j = 0; j < cnt; j++) {
+        const f = (t * .012 + j * (n - 1) / cnt + H(j) * 2) % (n - 1), i = f | 0, fr = f - i, [nx, ny] = N(i);
+        c.save(); c.translate(lerp(p[i * 2], p[i * 2 + 2], fr), lerp(p[i * 2 + 1], p[i * 2 + 3], fr)); c.rotate(Math.atan2(-nx, ny) + Math.PI);
+        c.strokeStyle = c.fillStyle = lc(0, -8); c.lineWidth = Math.max(1, z * .22);
+        for (let k = -1; k <= 1; k++) { const sg = Math.sin(t * .03 + j + k * 2) * z * .5; c.beginPath(); c.moveTo(k * z * .7 + sg, -z * 1.5); c.lineTo(k * z * .6, 0); c.lineTo(k * z * .7 - sg, z * 1.5); c.stroke(); }
+        for (const [bx, br] of [[-z * 1.6, z * .85], [0, z * .6], [z * 1.4, z * .7]]) { c.beginPath(); c.arc(bx, 0, br, 0, TAU); c.fill(); }
+        c.restore();
+      }
+    } else if (o.k === 'cometas') {
+      const cnt = Math.max(1, Math.floor(n * 6 / (w * 10 + 220)) + 1);
+      for (let j = 0; j < cnt; j++) {
+        const i = Math.floor((t * .05 * (.8 + H(j) * .4) + j * (n - 1) / cnt) % (n - 1)), L = 16;
+        for (let k = L; k >= 0; k--) { const q = i - k; if (q < 0) continue; const a = 1 - k / (L + 1); c.fillStyle = lc(q * 6, 10 + a * 22, a * .6); c.beginPath(); c.arc(p[q * 2], p[q * 2 + 1], w * .32 * a, 0, TAU); c.fill(); }
+        c.fillStyle = lc(i * 6, 10, .3); c.beginPath(); c.arc(p[i * 2], p[i * 2 + 1], w * .7, 0, TAU); c.fill(); c.fillStyle = '#fff'; starPath(c, p[i * 2], p[i * 2 + 1], w * .42, w * .14, 4, t * .004); c.fill();
+      }
+    } else if (o.k === 'corazonesv') {
+      const step = Math.max(2, Math.round((w * 1.5 + 10) / 6));
+      for (let i = 0, k = 0; i < n; i += step, k++) { const be = Math.pow(Math.max(0, Math.sin(t * .007 - k * .55)), 6), z = w * .42 * (1 + .35 * be), x = p[i * 2], y = p[i * 2 + 1]; c.fillStyle = lc(i * 6, (k % 2) * 8 + be * 8, 1, (k % 3 - 1) * 12); heartPath(c, x, y, z); c.fill(); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(x - z * .42, y - z * .32, z * .16, 0, TAU); c.fill(); }
+    } else if (o.k === 'telaviva') {
+      c.lineWidth = 2; c.strokeStyle = lc(0, 6, .9); path(); c.stroke(); c.lineWidth = 1.1; c.strokeStyle = lc(0, 10, .5);
+      for (const K of [5, 9, 15]) for (let i = 0; i + K < n; i += 2) { const mx = (p[i * 2] + p[(i + K) * 2]) / 2, my = (p[i * 2 + 1] + p[(i + K) * 2 + 1]) / 2, v = Math.sin(t * .012 + i * .7 + K) * w * .16 + K * 1.2; c.beginPath(); c.moveTo(p[i * 2], p[i * 2 + 1]); c.quadraticCurveTo(mx, my + v, p[(i + K) * 2], p[(i + K) * 2 + 1]); c.stroke(); }
+      const m = n >> 1, sx = p[m * 2], sy = p[m * 2 + 1], L = w * (2.2 + .9 * Math.sin(t * .0018 + o.seed)), z = Math.max(4, w * .26), ex = sx + Math.sin(t * .003) * w * .2, ey = sy + L;
+      c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey); c.stroke(); c.strokeStyle = c.fillStyle = '#1b1430'; c.lineWidth = Math.max(1.2, z * .2);
+      for (let k = 0; k < 4; k++) for (const sg of [-1, 1]) { const a = -.9 + k * .6 + Math.sin(t * .01 + k) * .12; c.beginPath(); c.moveTo(ex, ey); c.lineTo(ex + sg * Math.cos(a) * z * 1.5, ey + Math.sin(a) * z * 1.5); c.lineTo(ex + sg * Math.cos(a) * z * 2.1, ey + Math.sin(a) * z * 1.5 + z * .7); c.stroke(); }
+      c.beginPath(); c.arc(ex, ey, z, 0, TAU); c.fill(); c.fillStyle = '#fff'; for (const sg of [-1, 1]) { c.beginPath(); c.arc(ex + sg * z * .35, ey - z * .2, z * .22, 0, TAU); c.fill(); }
     } else if (o.k === 'llama') {
       const base = rb ? null : (o.c.s > 20 ? o.c.h : 14);
       for (let i = 0; i < n; i += 2) {
