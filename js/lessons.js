@@ -165,20 +165,37 @@
 
   /* ── Voz ── */
   const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
+  const SS = window.speechSynthesis || null, ANDROID = /android/i.test(navigator.userAgent);
   const Voz = {
-    on: store.get('pw-voz', '1') === '1', u: null,
+    on: store.get('pw-voz', '1') === '1', u: null, t: 0, warned: false, open: false,
     voice() {
-      const vs = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => /^es/i.test(v.lang));
+      if (!SS || ANDROID) return null;                 // en Android basta el idioma: elegir voz a mano falla en algunos móviles
+      const vs = SS.getVoices().filter(v => /^es/i.test(v.lang));
       return vs.find(v => /es[-_]ES/i.test(v.lang) && v.localService) || vs.find(v => /es[-_]ES/i.test(v.lang)) || vs[0] || null;
     },
-    say(t) {
-      if (!window.speechSynthesis) return; speechSynthesis.cancel(); if (!this.on || !t) return;
-      const u = this.u = new SpeechSynthesisUtterance(t), v = this.voice(); u.lang = v ? v.lang : 'es-ES'; if (v) u.voice = v; u.rate = .92; u.pitch = 1.15;
-      try { speechSynthesis.speak(u); } catch (e) { }
+    warn(m) { if (this.warned) return; this.warned = true; if (window.toast) toast(m, 7000); },
+    busy() { return !!SS && (SS.speaking || SS.pending); },
+    /* los móviles solo dejan hablar si la primera frase sale dentro de un toque: se «abre» la voz con el primer toque */
+    unlock() {
+      if (!SS || this.open) return; this.open = true;
+      try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'es-ES'; SS.speak(u); } catch (e) { }
     },
-    stop() { if (window.speechSynthesis) speechSynthesis.cancel(); },
+    say(t) {
+      clearTimeout(this.t); clearTimeout(this.chk);
+      if (!SS) { if (this.on && t) this.warn('Este navegador no tiene voz. Las instrucciones salen escritas arriba'); return; }
+      if (!this.on || !t) { this.stop(); return; }
+      const go = () => {
+        const u = this.u = new SpeechSynthesisUtterance(t), v = this.voice(); u.lang = v ? v.lang : 'es-ES'; if (v) u.voice = v; u.rate = .92; u.pitch = 1.1; u.volume = 1;
+        let started = false; u.onstart = () => { started = true; };
+        u.onerror = e => { if (!/interrupt|cancel/.test(e.error || '')) this.warn(e.error === 'not-allowed' ? 'Toca el botón Escuchar para activar la voz' : 'No se pudo usar la voz del dispositivo. Comprueba que tiene una voz en español instalada'); };
+        try { SS.resume(); SS.speak(u); } catch (e) { }
+        this.chk = setTimeout(() => { if (!started && this.u === u) this.warn('¿No se oye la voz? Sube el volumen multimedia, quita el modo silencio y toca Escuchar'); }, 4000);
+      };
+      if (this.busy()) { SS.cancel(); this.t = setTimeout(go, 120); } else go();   // cancelar y hablar seguido se traga la frase en móviles
+    },
+    stop() { clearTimeout(this.t); clearTimeout(this.chk); if (this.busy()) SS.cancel(); },
   };
-  if (window.speechSynthesis) speechSynthesis.getVoices();
+  if (SS) { SS.getVoices(); for (const ev of ['pointerdown', 'touchend', 'keydown']) addEventListener(ev, () => Voz.unlock(), { capture: true, passive: true }); }
 
   /* ── Dibujo de trazos guía (vista previa, ayuda) ── */
   function drawSeg(c, seg, color, size) {
